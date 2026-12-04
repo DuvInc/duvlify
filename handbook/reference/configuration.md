@@ -34,6 +34,19 @@ at its final page, and remove the old content file: the build also fails when
 an old path is still a published page, because the sitemap, `llms.txt` and the
 agent manifest would keep listing a URL that answers 301.
 
+When a page was merged into a section of another, the target can end with that
+section's heading id:
+
+```ts
+export const redirects: Readonly<Record<string, string>> = {
+  '/guides/cloudflare': '/guides/deployment#on-cloudflare',
+};
+```
+
+The browser lands on the section. The Markdown twin gets the page only, since it
+has no heading anchors. The build fails when the target page has no heading with
+that id.
+
 ## `site`: identity
 
 This export sets the name, title suffix, description, header and footer

@@ -50,6 +50,25 @@ because an exact identifier, such as a header name, a CNAME record, or an
 error code, often scores zero on vectors. A paraphrased question, in turn,
 often has no keyword match at all.
 
+A passage both passes found clears a lower pair of bars instead
+(`MIN_BOTH_VECTOR` 0.49 and `MIN_BOTH_KEYWORD` 6): two independent signals that
+agree are stronger evidence than one. On a 330-page site, "429 error" and
+"weekday formula" put the right page first with scores both single bars refused.
+
+### Both rankings, fused
+
+With AI Search on, the Worker also runs the lexical ranking, a local pass over
+the search index that costs no extra request, and fuses the two page orders by
+reciprocal rank (`worker/agent/fusion.ts`). On a 25-question check of a real
+site, AI Search alone answered 19 and the lexical ranking alone 22, each
+missing questions the other got. Fused, a page both agree on comes first and a
+page only one finds still shows.
+
+An empty AI Search answer stays empty, with one exception: a lexical page that
+matches every word of the query, typo correction included. Embeddings cannot
+read "airtble", but the lexical pass corrects it. A page holding only most of
+the words does not count, so "apple pie recipe" still returns nothing.
+
 Neither number transfers to another corpus. BM25 depends on term rarity and
 query length. The vector bands depend on the embedding model. The reasoning
 and the measured distributions are recorded beside each constant. Re-measure

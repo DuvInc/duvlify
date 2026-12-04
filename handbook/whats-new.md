@@ -7,6 +7,23 @@ updated: "2026-11-18"
 
 # What's New
 
+## December 4, 2026: Agents search better, and the bars stop flickering
+
+- With AI Search on, the `search` tool fuses its ranking with the lexical one,
+  so a typo and a paraphrased question both find their page. `search` also
+  takes `tab` and `prefix`, like `list_pages`.
+  See [Both rankings, fused](/agents/retrieval#both-rankings-fused).
+- The top bar, the category bar and the mobile page bar are solid. Their blur
+  made the page flicker while scrolling on a Mac.
+- `/page/` and `http://` answer a permanent 301 to the one canonical URL.
+- A redirect can land on a section: `'/old': '/page#heading-id'`.
+  See [Renamed pages](/reference/configuration#redirects-renamed-pages).
+- A `….2x.webp` capture shows at its real size, an `![](….mp4)` plays as a
+  silent loop, and `npm run images:variants` commits the phone copies of a
+  large site. See [Images](/reference/code-and-diagrams#images).
+- The search dialog marks word starts only, and skips the words a question is
+  made of.
+
 ## November 18, 2026: Single-page tabs drop the sidebar
 
 - A tab that holds one page, like this one, has no sidebar: the page is

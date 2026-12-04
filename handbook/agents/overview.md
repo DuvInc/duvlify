@@ -31,9 +31,12 @@ name, a description, a JSON Schema and a handler. MCP, HTTP and WebMCP are
 three adapters over that one array. This is why they always agree on what
 `search` means. Adding a new tool takes one entry.
 
-### `search(query, limit?)`
+### `search(query, limit?, tab?, prefix?)`
 
-Returns passages grouped by the page they came from.
+Returns passages grouped by the page they came from. `tab` or `prefix` keeps
+the search to one section, with the same meaning as in `list_pages`: an agent
+that already knows the answer is in the API reference does not have to read
+past the guides first.
 
 ```jsonc
 {
