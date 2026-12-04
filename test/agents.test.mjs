@@ -281,6 +281,16 @@ describe('search', () => {
     }
   });
 
+  test('a tab keeps the search to that section', async () => {
+    const query = 'custom domain';
+    const all = (await call('search', { query, limit: 25 })).structuredContent.pages;
+    const tab = all.find(page => page.tab !== all[0].tab)?.tab;
+    assert.ok(tab, `"${query}" no longer matches pages in two tabs: pick a query that does`);
+    const { structuredContent } = await call('search', { query, tab });
+    assert.ok(structuredContent.pages.length > 0, `no result in tab ${tab}`);
+    for (const page of structuredContent.pages) assert.equal(page.tab, tab);
+  });
+
   test('passages within a page are in reading order', async () => {
     const { structuredContent } = await call('search', { query: 'page component frontmatter' });
     for (const page of structuredContent.pages) {
