@@ -174,7 +174,13 @@ const MIN_BOTH_KEYWORD = 6;
 
 const pagesOf = (passages: Passage[]) => [...new Set(passages.map(passage => passage.pageId))];
 
-async function aiSearch(env: Env, query: string, limit: number, keep?: Keep): Promise<Passage[]> {
+/**
+ * `outsideOnly` is true when chunks cleared the quality floors but none sits in
+ * the section asked for. The query means something, so an empty `passages` is
+ * not the "nothing on apple pie" answer: the section was crowded out of the
+ * global top results.
+ */
+async function aiSearch(env: Env, query: string, limit: number, keep?: Keep): Promise<{ passages: Passage[]; outsideOnly: boolean }> {
   const response = await env.AI_SEARCH!.search({
     query,
     ai_search_options: {
@@ -206,7 +212,7 @@ async function aiSearch(env: Env, query: string, limit: number, keep?: Keep): Pr
     },
   });
 
-  return (response.chunks ?? response.result?.chunks ?? [])
+  const relevant = (response.chunks ?? response.result?.chunks ?? [])
     /*
      * Drop results that only look like answers.
      *
@@ -246,8 +252,9 @@ async function aiSearch(env: Env, query: string, limit: number, keep?: Keep): Pr
       pageId: (chunk.item?.key ?? '').replace(/\.md$/, ''),
       text: chunk.text ?? '',
     }))
-    .filter(passage => passage.pageId && passage.text && (!keep || keep(passage.pageId)))
-    .slice(0, limit);
+    .filter(passage => passage.pageId && passage.text);
+  const passages = relevant.filter(passage => !keep || keep(passage.pageId)).slice(0, limit);
+  return { passages, outsideOnly: relevant.length > 0 && passages.length === 0 };
 }
 
 /**
@@ -289,21 +296,19 @@ export async function retrieve(
         aiSearch(env, query, limit, keep),
         lexical(env, origin, query, limit, keep).catch(() => [] as Passage[]),
       ]);
-      /* An empty semantic answer stays empty. The lexical pass returns near misses (pages holding
-         most of the words) for any query, so fusing it in would serve plausible pages for
-         "quantum blockchain zebra" and "apple pie recipe", which the quality filter correctly
-         answers with nothing. */
-      /* Except a lexical page that answers EVERY word of the query, typo correction included.
-         Embeddings and BM25 cannot read a typo ("airtble": vector 0.43, no keyword match), but the
-         lexical pass corrects it to a word of the corpus and finds the page. A near miss (most of
-         the words) does not count: that is the "apple pie recipe" case. */
-      if (!semantic.length) {
+      if (!semantic.passages.length) {
+        /* A section filter whose section the global top results crowded out:
+           the query is real, so the section's own lexical ranking answers. It
+           may hold near misses (a page sharing one word of the query), as it
+           does with `retrieval: 'lexical'`: the agent chose the section, and
+           the tool's answer says the search was kept to it. */
+        if (semantic.outsideOnly) return { passages: lexicalPassages.slice(0, limit), backend: 'ai-search' };
         const exact = lexicalPassages.filter(passage => passage.complete);
         return { passages: exact.slice(0, limit), backend: 'ai-search' };
       }
-      const order = fusePages(pagesOf(semantic), pagesOf(lexicalPassages));
+      const order = fusePages(pagesOf(semantic.passages), pagesOf(lexicalPassages));
       const passages = order.flatMap(pageId => {
-        const own = semantic.filter(passage => passage.pageId === pageId);
+        const own = semantic.passages.filter(passage => passage.pageId === pageId);
         return own.length ? own : lexicalPassages.filter(passage => passage.pageId === pageId);
       });
       return { passages: passages.slice(0, limit), backend: 'ai-search' };

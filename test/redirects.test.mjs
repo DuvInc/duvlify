@@ -27,5 +27,6 @@ test('the build refuses a section the target page does not have', () => {
   assert.doesNotThrow(() => assertRedirectTargets({ '/old': '/guide#setup' }, directory));
   assert.throws(() => assertRedirectTargets({ '/old': '/guide#missing' }, directory), /missing section "#missing"/);
   assert.throws(() => assertRedirectTargets({ '/old': '/nowhere#setup' }, directory), /missing page "\/nowhere"/);
+  assert.throws(() => assertRedirectTargets({ '/old': '/guide#' }, directory), /empty "#"/);
   assert.throws(() => assertRedirectTargets({ '/guide': '/guide#setup' }, directory), /also a published page/);
 });

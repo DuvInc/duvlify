@@ -273,6 +273,9 @@ function jsxImageToVideo(node: JsxNode) {
   node.attributes.push({ type: 'mdxJsxAttribute', name: 'preload', value: 'metadata' });
   if (label) node.attributes.push({ type: 'mdxJsxAttribute', name: 'aria-label', value: label });
   applyToJsxVideo(node);
+  /* After the size is read: the file on disk keeps its raw `@`. */
+  const source = node.attributes.find(a => a.name === 'src');
+  if (source && typeof source.value === 'string' && source.value.startsWith('/')) source.value = encodeAt(source.value);
 }
 
 function applyToElement(node: Element) {

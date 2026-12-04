@@ -2,7 +2,7 @@
 title: "Code and diagrams"
 description: "Fenced code blocks get syntax highlighting, a filename header and a copy button. Mermaid fences render real diagrams that follow the reader's colour mode."
 canonical: "https://duvlify.dev/reference/code-and-diagrams"
-updated: "2026-11-07"
+updated: "2026-12-04"
 ---
 
 # Code and diagrams

@@ -2,7 +2,7 @@
 title: "Serving agents"
 description: "Duvlify defines six agent surfaces and four tools once, then adapts them to MCP, plain HTTP and WebMCP so they always agree."
 canonical: "https://duvlify.dev/agents/overview"
-updated: "2026-08-18"
+updated: "2026-12-04"
 ---
 
 # Serving agents

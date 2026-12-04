@@ -24,6 +24,9 @@ export function assertRedirectTargets(moves, directory) {
     const hash = target.indexOf('#');
     const page = hash === -1 ? target : target.slice(0, hash);
     const section = hash === -1 ? '' : target.slice(hash + 1);
+    if (hash !== -1 && !section) {
+      throw new Error(`Redirect "${from}" ends with an empty "#". Name a heading of "${page}" or drop the "#".`);
+    }
     const file = builtFile(page);
     if (!file) {
       throw new Error(`Redirect "${from}" points to missing page "${page}". Choose a page published in this build.`);
