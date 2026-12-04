@@ -27,7 +27,8 @@
     "manual:snapshot": "npm run build && node scripts/snapshot-manual.mjs",
     "manual:check": "node scripts/snapshot-manual.mjs --check",
     "images:optimize": "node scripts/optimize-images.mjs",
-    "images:check": "node scripts/optimize-images.mjs --check"
+    "images:check": "node scripts/optimize-images.mjs --check",
+    "images:variants": "node scripts/commit-image-variants.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "7.3.5",

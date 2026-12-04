@@ -294,6 +294,18 @@ describe('source guards', () => {
     assert.match(source, /look:\s*'classic'/);
   });
 
+  test('the fixed bars are solid: no backdrop-filter on the top, category or mobile page bar', () => {
+    /* A blurred fixed bar is redrawn on every scroll frame, and two stacked
+       ones flickered on Mac browsers (docs.softr.io, 2026-12-04). The bars were
+       92% opaque, so the blur showed almost nothing. Dialog backdrops keep theirs:
+       they do not sit over a scrolling page. */
+    const shell = readFileSync(path.join(SRC, 'styles', 'shell.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ' ');
+    const offenders = [...shell.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selector, body]) => /\.(topbar|categorybar|mobile-pagebar)\b/.test(selector) && /backdrop-filter/.test(body))
+      .map(([, selector]) => selector.trim());
+    assert.deepEqual(offenders, []);
+  });
+
   test('every _redirects rule points at something the build produced', () => {
     /*
      * The companion to the `_headers` guard below, for the file whose failure is

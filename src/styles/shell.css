@@ -862,6 +862,9 @@ input {
   transition: box-shadow .15s ease, transform .15s ease;
 }
 .topbar {
+  /* Solid, never backdrop-filter: a blurred fixed bar is redrawn on every
+     scroll frame, and two stacked ones flickered on Mac browsers. The bars
+     were 92% opaque, so the blur showed almost nothing anyway. */
   height: var(--header);
   position: fixed;
   inset: var(--banner-h) 0 auto;
@@ -870,8 +873,7 @@ input {
   border-bottom: 1px solid var(--line);
   padding: 0 30px;
   display: grid;
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
   grid-template-columns: minmax(190px,1fr) minmax(220px,340px) minmax(250px,1fr);
   gap: 20px;
 }
@@ -935,8 +937,7 @@ input {
   display: none;
 }
 .mobile-pagebar {
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
   display: none;
 }
 .categorybar {
@@ -947,8 +948,7 @@ input {
   right: 0;
   height: var(--categories);
   border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--bg);
   display: block;
 }
 .toc {
@@ -1009,7 +1009,9 @@ input {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior-y: none;
-  padding: 22px 18px 18px 0;
+  /* The bottom space keeps the last link clear of the window edge when a long
+     sidebar is scrolled to its end. */
+  padding: 22px 18px 96px 0;
   scrollbar-width: none;
 }
 .sidebar-viewport::-webkit-scrollbar {
@@ -1924,8 +1926,7 @@ body[data-navigation-mode='unified-sidebar'] {
     gap: 10px;
     padding: 0 18px;
     border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb,var(--bg) 96%,transparent);
-    backdrop-filter: blur(16px);
+    background: var(--bg);
   }
   .mobile-pagebar button {
     width: 34px;
@@ -1964,7 +1965,7 @@ body[data-navigation-mode='unified-sidebar'] {
     border-right: 1px solid var(--line);
   }
   .sidebar .sidebar-viewport {
-    padding: 22px 18px 26px;
+    padding: 22px 18px 72px;
   }
   .sidebar.open {
     transform: none;

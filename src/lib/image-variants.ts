@@ -103,10 +103,21 @@ export function imageVariants({ basePath = '' }: { basePath?: string } = {}): As
 
         mkdirSync(cache, { recursive: true });
         let encoded = 0;
+        let committed = 0;
         const missing: string[] = [];
 
         for (const url of wanted) {
-          const target = path.join(dist, url);
+          /* A URL in the HTML is percent-encoded (`@` is written `%40`, see
+             rehype-images.ts); the file name on disk is not. */
+          const target = path.join(dist, decodeURIComponent(url));
+          /* A copy committed under public/ (`npm run images:variants`) is in
+             dist/ by now. Encoding it again is what made a cold build of a
+             1,700-image site take 14 to 20 minutes on Workers Builds, whose
+             limit is 20 (docs.softr.io, 2026-11-02). */
+          if (existsSync(target)) {
+            committed++;
+            continue;
+          }
           const original = target.replace(VARIANT, '$1');
           if (!existsSync(original)) {
             missing.push(url);
@@ -136,7 +147,7 @@ export function imageVariants({ basePath = '' }: { basePath?: string } = {}): As
         if (missing.length) {
           throw new Error(`image-variants: no original for ${missing.slice(0, 5).join(', ')}`);
         }
-        logger.info(`${wanted.size} narrow copies (${encoded} encoded, ${wanted.size - encoded} from cache)`);
+        logger.info(`${wanted.size} narrow copies (${committed} committed, ${encoded} encoded, ${wanted.size - committed - encoded} from cache)`);
       },
     },
   };

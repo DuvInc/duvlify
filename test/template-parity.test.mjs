@@ -46,7 +46,7 @@ test('page moves preserve Markdown, query strings and a deployment prefix', () =
 test('invalid moves fail before serving rather than redirecting outside the site or looping', () => {
   for (const moves of [
     { '/old': '//outside.test/path' }, { '/old': 'https://outside.test/path' },
-    { '/old': '/a/../outside' }, { '/old': '/new?query=1' }, { '/old': '/new#fragment' },
+    { '/old': '/a/../outside' }, { '/old': '/new?query=1' }, { '/old': '/new#Not An Id' }, { '/old': '/new#' },
     { '/old': '/new.md' }, { '/old/': '/new' }, { '/old': '/old' },
     { '/old': '/middle', '/middle': '/new' }, { '/old': '/new', '/new': '/old' },
   ]) assert.throws(() => createRedirectResolver(moves, ''), /redirect/i);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { rank, passages } from '../src/scripts/search-rank.ts';
+import { rank, passages, highlightTerms } from '../src/scripts/search-rank.ts';
 import { toSections } from '../src/lib/plain-text.ts';
 
 const page = (h, t, s, d, b = []) => ({ h, t, s, d, k: 'page', b });
@@ -191,4 +191,12 @@ test('a passage is complete when its page answers every word, typo corrected, an
   assert.ok(passages(docs, 'frontmatr').some(found => found.complete), 'a typo is corrected, then complete');
   /* "api" and "key" are on a page; "zebra" is on none: a near miss, never complete. */
   assert.ok(passages(index, 'api key zebra').every(found => !found.complete));
+});
+
+test('the highlight marks what a question is about, not the words it is made of', () => {
+  assert.deepEqual(highlightTerms('how do I add a user'), ['user', 'add']);
+  assert.deepEqual(highlightTerms('Stripe stripe'), ['stripe']);
+  /* A query made only of such words keeps them: the highlight stays honest. */
+  assert.deepEqual(highlightTerms('how to'), ['how', 'to']);
+  assert.deepEqual(highlightTerms('  '), []);
 });

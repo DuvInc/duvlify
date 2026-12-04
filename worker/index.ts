@@ -36,6 +36,7 @@
 import { agents, site, redirects } from '../src/docs.config';
 import { markdownUrl, markdownPathsFor } from '../src/lib/markdown-url';
 import { addressKey } from './client-address';
+import { canonicalUrlFor } from './canonical-url';
 import { createRedirectResolver } from './redirects';
 import { API_CATALOG_PATH, handleApiCatalog } from './agent/catalog';
 import type { Env } from './agent/corpus';
@@ -281,6 +282,9 @@ async function route(request: Request, env: Env, ctx: McpExecutionContext): Prom
 export default {
   async fetch(request: Request, env: Env, ctx: McpExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    /* https and no trailing slash, as permanent redirects. See ./canonical-url.ts. */
+    const canonical = canonicalUrlFor(url, request.method, site.basePath);
+    if (canonical) return new Response(null, { status: canonical.status, headers: { Location: canonical.location } });
     /* A preview host must not be indexed beside the real site. See ./indexing.ts. */
     if (isIndexableHost(url.hostname, env.INDEXABLE_HOSTS)) return route(request, env, ctx);
     if (internal(url.pathname) === '/robots.txt') {

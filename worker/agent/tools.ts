@@ -170,6 +170,19 @@ async function consolidate(
   });
 }
 
+/* The section filter `search` and `list_pages` share. Null when neither is set. */
+function sectionFilter(input: Record<string, unknown>): ((page: ManifestPage) => boolean) | null {
+  const tab = input.tab ? String(input.tab).toLowerCase() : undefined;
+  const prefix = input.prefix ? String(input.prefix).replace(/^\//, '') : undefined;
+  if (!tab && !prefix) return null;
+  return page => (!tab || page.tab.toLowerCase() === tab) && (!prefix || page.id.startsWith(prefix));
+}
+
+const SECTION_PROPERTIES = {
+  tab: { type: 'string', description: 'Restrict to one navigation area, for example `Guides`.' },
+  prefix: { type: 'string', description: 'Restrict to ids starting with this, for example `guides/`.' },
+};
+
 const searchTool: ToolDefinition = {
   name: 'search',
   description:
@@ -178,6 +191,7 @@ const searchTool: ToolDefinition = {
     'which is more reliable than recalling it. Pages are ordered by relevance; passages within a page are in reading order. ' +
     'Each passage reports its line range within the page, so you can tell whether you are seeing a small part of a long ' +
     'page and should call `fetch` for the rest. ' +
+    '`tab` or `prefix` keeps the search to one section, as in `list_pages`. ' +
     'An empty result means nothing matched closely, not that the topic is missing. The response says what to do next, ' +
     'usually `list_pages` followed by `fetch`.',
   cost: 'search',
@@ -192,6 +206,7 @@ const searchTool: ToolDefinition = {
         default: agents.defaultLimit,
         description: `How many passages to retrieve. Leave unset for ${agents.defaultLimit}, which suits most questions.`,
       },
+      ...SECTION_PROPERTIES,
     },
     required: ['query'],
     additionalProperties: false,
@@ -216,9 +231,17 @@ const searchTool: ToolDefinition = {
     const t0 = Date.now();
     const manifest = await loadManifest(context.env, context.origin);
     const t1 = Date.now();
-    const { passages, backend } = await retrieve(context.env, context.origin, query, limit);
+    const pages = pageById(manifest);
+    const inSection = sectionFilter(input);
+    const keep = inSection
+      ? (pageId: string) => {
+          const page = pages.get(pageId);
+          return page !== undefined && inSection(page);
+        }
+      : undefined;
+    const { passages, backend } = await retrieve(context.env, context.origin, query, limit, keep);
     const t2 = Date.now();
-    const results = await consolidate(passages, pageById(manifest), context);
+    const results = await consolidate(passages, pages, context);
     const t3 = Date.now();
 
     console.log(
@@ -254,7 +277,8 @@ const searchTool: ToolDefinition = {
           'This does not mean the topic is absent. The wording may simply differ. ' +
           'Try `list_pages` to see what the documentation covers, then `fetch` the pages that look relevant; ' +
           'that works when a phrasing-based search does not. Rephrasing the query with the terms the ' +
-          'documentation itself would use is also worth one attempt.',
+          'documentation itself would use is also worth one attempt.' +
+          (inSection ? ' The search was kept to one section; the rest of the documentation may still answer it.' : ''),
       };
     }
 
@@ -346,24 +370,22 @@ const listPagesTool: ToolDefinition = {
   inputSchema: {
     type: 'object',
     properties: {
-      tab: { type: 'string', description: 'Restrict to one navigation area, for example `Guides`.' },
+      tab: SECTION_PROPERTIES.tab,
       type: { type: 'string', enum: ['page', 'api-endpoint'], description: 'Restrict to prose pages or API endpoint pages.' },
-      prefix: { type: 'string', description: 'Restrict to ids starting with this, for example `guides/`.' },
+      prefix: SECTION_PROPERTIES.prefix,
       updated_since: { type: 'string', description: 'ISO date. Only pages changed on or after it.' },
     },
     additionalProperties: false,
   },
   async handler(input, context) {
     const manifest = await loadManifest(context.env, context.origin);
-    const tab = input.tab ? String(input.tab).toLowerCase() : undefined;
+    const inSection = sectionFilter(input);
     const type = input.type ? String(input.type) : undefined;
-    const prefix = input.prefix ? String(input.prefix).replace(/^\//, '') : undefined;
     const since = input.updated_since ? String(input.updated_since).slice(0, 10) : undefined;
 
     const pages = manifest.pages
-      .filter(page => !tab || page.tab.toLowerCase() === tab)
+      .filter(page => !inSection || inSection(page))
       .filter(page => !type || page.type === type)
-      .filter(page => !prefix || page.id.startsWith(prefix))
       /* String comparison is safe and cheap here: both sides are ISO dates. */
       .filter(page => !since || (page.updated ?? '') >= since)
       .map(page => ({

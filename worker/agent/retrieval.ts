@@ -1,6 +1,7 @@
 import { agents, site } from '../../src/docs.config';
 import { passages, type Page } from '../../src/scripts/search-rank';
 import type { Env } from './corpus';
+import { fusePages } from './fusion';
 
 /**
  * Retrieval, behind one interface with two implementations.
@@ -35,6 +36,9 @@ export interface Passage {
   /** A lexical passage whose page answers every word of the query. */
   complete?: boolean;
 }
+
+/** Which pages a section filter keeps, by page id. */
+type Keep = (pageId: string) => boolean;
 
 /** Shape of dist/search-index.json — see src/lib/navigation.ts. */
 interface SearchIndex {
@@ -96,15 +100,20 @@ function pageIdOf(href: string): string {
  * same query differently. `src/scripts/search-rank.ts` is now the only ranking
  * in the repository; this maps its sections onto the ids the manifest uses.
  */
-async function lexical(env: Env, origin: string, query: string, limit: number): Promise<Passage[]> {
+async function lexical(env: Env, origin: string, query: string, limit: number, keep?: Keep): Promise<Passage[]> {
   const index = await loadSearchIndex(env, origin);
   if (!index) return [];
 
-  return passages(index, query, limit).map(found => ({
-    pageId: pageIdOf(found.page.h),
-    anchor: found.section.a,
-    complete: found.complete,
-  }));
+  /* A section filter ranks the whole index, so the section's best passages are not cut by
+     better ones elsewhere. */
+  return passages(index, query, keep ? Infinity : limit)
+    .map(found => ({
+      pageId: pageIdOf(found.page.h),
+      anchor: found.section.a,
+      complete: found.complete,
+    }))
+    .filter(passage => !keep || keep(passage.pageId))
+    .slice(0, limit);
 }
 
 /**
@@ -157,7 +166,21 @@ const MIN_VECTOR_SIMILARITY = 0.54;
  */
 const MIN_KEYWORD_SCORE = 12;
 
-async function aiSearch(env: Env, query: string, limit: number): Promise<Passage[]> {
+/* The floors for a chunk that both passes returned. Lower than either floor alone, because
+   two independent signals agreeing is stronger than one. A nonsense query matched by one pass only
+   still fails them. */
+const MIN_BOTH_VECTOR = 0.49;
+const MIN_BOTH_KEYWORD = 6;
+
+const pagesOf = (passages: Passage[]) => [...new Set(passages.map(passage => passage.pageId))];
+
+/**
+ * `outsideOnly` is true when chunks cleared the quality floors but none sits in
+ * the section asked for. The query means something, so an empty `passages` is
+ * not the "nothing on apple pie" answer: the section was crowded out of the
+ * global top results.
+ */
+async function aiSearch(env: Env, query: string, limit: number, keep?: Keep): Promise<{ passages: Passage[]; outsideOnly: boolean }> {
   const response = await env.AI_SEARCH!.search({
     query,
     ai_search_options: {
@@ -171,7 +194,9 @@ async function aiSearch(env: Env, query: string, limit: number): Promise<Passage
         retrieval_type: 'hybrid',
         fusion_method: 'rrf',
         keyword_match_mode: 'or',
-        max_num_results: limit,
+        /* AI Search cannot filter on `tab`, so a section filter asks for the most it may
+           and drops the rest below. */
+        max_num_results: keep ? agents.maxLimit : limit,
         /*
          * Set explicitly rather than left to the instance default. `rrf`
          * scores are sums of reciprocal ranks — with the standard k=60
@@ -187,7 +212,7 @@ async function aiSearch(env: Env, query: string, limit: number): Promise<Passage
     },
   });
 
-  return (response.chunks ?? response.result?.chunks ?? [])
+  const relevant = (response.chunks ?? response.result?.chunks ?? [])
     /*
      * Drop results that only look like answers.
      *
@@ -209,7 +234,11 @@ async function aiSearch(env: Env, query: string, limit: number): Promise<Passage
     .filter(chunk => {
       const vector = chunk.scoring_details?.vector_score ?? 0;
       const keyword = chunk.scoring_details?.keyword_score ?? 0;
-      return vector >= MIN_VECTOR_SIMILARITY || keyword >= MIN_KEYWORD_SCORE;
+      /* A chunk both passes found is evidence too. On docs.softr.io "429 error" and
+         "weekday formula" put the right page first with a vector score of 0.50 and a keyword score
+         of 8.6 and 11.9, which the two floors above each refused (Nov 2, 25-question check). */
+      const both = chunk.scoring_details?.vector_score !== undefined && chunk.scoring_details?.keyword_score !== undefined;
+      return vector >= MIN_VECTOR_SIMILARITY || keyword >= MIN_KEYWORD_SCORE || (both && vector >= MIN_BOTH_VECTOR && keyword >= MIN_BOTH_KEYWORD);
     })
     .map(chunk => ({
       /*
@@ -224,6 +253,8 @@ async function aiSearch(env: Env, query: string, limit: number): Promise<Passage
       text: chunk.text ?? '',
     }))
     .filter(passage => passage.pageId && passage.text);
+  const passages = relevant.filter(passage => !keep || keep(passage.pageId)).slice(0, limit);
+  return { passages, outsideOnly: relevant.length > 0 && passages.length === 0 };
 }
 
 /**
@@ -236,6 +267,7 @@ export async function retrieve(
   origin: string,
   query: string,
   limit: number,
+  keep?: Keep,
 ): Promise<{ passages: Passage[]; backend: 'lexical' | 'ai-search' }> {
   if (agents.retrieval === 'ai-search' && env.AI_SEARCH) {
     try {
@@ -258,10 +290,28 @@ export async function retrieve(
        * "apple pie recipe" matches some of its words, never all, so it still
        * returns nothing.
        */
-      const semantic = await aiSearch(env, query, limit);
-      if (semantic.length) return { passages: semantic, backend: 'ai-search' };
-      const exact = (await lexical(env, origin, query, limit)).filter(passage => passage.complete);
-      return { passages: exact, backend: 'ai-search' };
+      /* Both rankings, fused (see fusePages). The lexical one is a local scoring pass over
+         the search index, so it costs no extra request. */
+      const [semantic, lexicalPassages] = await Promise.all([
+        aiSearch(env, query, limit, keep),
+        lexical(env, origin, query, limit, keep).catch(() => [] as Passage[]),
+      ]);
+      if (!semantic.passages.length) {
+        /* A section filter whose section the global top results crowded out:
+           the query is real, so the section's own lexical ranking answers. It
+           may hold near misses (a page sharing one word of the query), as it
+           does with `retrieval: 'lexical'`: the agent chose the section, and
+           the tool's answer says the search was kept to it. */
+        if (semantic.outsideOnly) return { passages: lexicalPassages.slice(0, limit), backend: 'ai-search' };
+        const exact = lexicalPassages.filter(passage => passage.complete);
+        return { passages: exact.slice(0, limit), backend: 'ai-search' };
+      }
+      const order = fusePages(pagesOf(semantic.passages), pagesOf(lexicalPassages));
+      const passages = order.flatMap(pageId => {
+        const own = semantic.passages.filter(passage => passage.pageId === pageId);
+        return own.length ? own : lexicalPassages.filter(passage => passage.pageId === pageId);
+      });
+      return { passages: passages.slice(0, limit), backend: 'ai-search' };
     } catch (error) {
       /* Fall through: a retrieval outage should degrade, not take the tool
          down. The lexical path needs no network beyond an asset read. */
@@ -274,5 +324,5 @@ export async function retrieve(
       );
     }
   }
-  return { passages: await lexical(env, origin, query, limit), backend: 'lexical' };
+  return { passages: await lexical(env, origin, query, limit, keep), backend: 'lexical' };
 }

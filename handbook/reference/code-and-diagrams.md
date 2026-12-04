@@ -2,7 +2,7 @@
 title: "Code and diagrams"
 description: "Fenced code blocks get syntax highlighting, a filename header and a copy button. Mermaid fences render real diagrams that follow the reader's colour mode."
 canonical: "https://duvlify.dev/reference/code-and-diagrams"
-updated: "2026-11-07"
+updated: "2026-12-04"
 ---
 
 # Code and diagrams
@@ -214,6 +214,39 @@ bandwidth.
 > tool produces is already well compressed. The bytes are in the dimensions, and
 > resizing to 1600px took that same file to 64 KB. If a page feels heavy, look at
 > how wide its images are before reaching for quality settings.
+
+### A capture of a small panel
+
+A capture of a dialog or a menu should look as big as it does on screen, not
+stretched to the column. Name the file `….2x.webp` (or `.png`, `.jpg`, `.avif`)
+and the build shows it at half its pixel size, capped at the column width. A
+480px panel captured on a retina screen is a 960px file, and shows at 480px.
+
+### Screen recordings
+
+Record short flows as MP4 rather than GIF: the same clip is often ten times
+lighter. Write it like an image, and the build turns it into a silent video
+that loops, with the alt text as its label and its size reserved:
+
+```mdx
+![Adding a field to a table](/recordings/add-field.mp4)
+```
+
+### Narrow copies for phones
+
+The build makes an 800px copy of every wide image for phones, and encodes them
+one after another. A few dozen images cost seconds. Past about a thousand, the
+build can run longer than Workers Builds allows (20 minutes). Commit the copies
+instead, like the images themselves:
+
+```bash
+npm run build && npm run images:variants
+```
+
+The script copies each narrow copy from `dist/` into `public/`, next to its
+original, and the next build skips it. A copy you forget to commit is still
+encoded by the build, so this only ever costs time. After replacing an image
+under the same name, delete its `.800w.` copy and run the script again.
 
 ## Icons
 

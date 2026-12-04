@@ -327,7 +327,10 @@
   opacity: 0;
 }
 .api-status-tabs button[aria-selected='true'] {
-  color: var(--accent-strong);
+  /* The accent on the code panel's background measured 4.26:1 at 11px
+     (Lighthouse asks 4.5). Mixed toward the title colour, so it darkens in
+     light mode and lightens in dark mode. */
+  color: color-mix(in oklab, var(--accent-strong) 78%, var(--c-title));
 }
 .api-status-tabs button[aria-selected='true']::after {
   opacity: 1;

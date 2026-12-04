@@ -178,7 +178,10 @@ const currentPath = seo.canonical ? new URL(seo.canonical).pathname : site.home;
 
     <div class:list={['docs-grid', (api || customRail) && 'api-reference-grid', !showSidebar && 'no-sidebar']}>
       <aside class="sidebar" data-sidebar>
-        <div class="sidebar-viewport" data-sidebar-viewport data-sidebar-tab={activeTab.id}>
+        {/* The restore key (SidebarRestore.astro) names the tree being shown. The
+           unified sidebar is one tree for every tab: keyed by tab, its scroll and
+           open folders were dropped on every move to a page of another tab. */}
+        <div class="sidebar-viewport" data-sidebar-viewport data-sidebar-tab={navigationLayout.mode === 'unified-sidebar' ? 'all' : activeTab.id}>
           <div class="mobile-drawer-head">
             <Brand />
             <button class="icon-button" data-menu-close aria-label="Close navigation"><Icon name="x" size={20} /></button>

@@ -25,24 +25,21 @@ const MAX_RESULTS = 20;
  * otherwise download on every page. It is not deferred to the first keystroke:
  * it rides along with the index, which is two orders of magnitude larger, so by
  * the time the dialog has something to show it is always there.
- *
- * The words to highlight are the ones the reader typed, which is not the same
- * question the ranker asks: it drops the words a question is made of, and the
- * highlight should still be honest about what was searched.
  */
-const wordsOfQuery = (query: string) => [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))];
 
 /**
- * Wraps every query word in <mark>.
+ * Wraps the query's highlight terms in <mark>, at the start of a word only.
  *
  * Splits the raw text on the words and escapes each piece afterwards. Matching
  * on already-escaped text found "amp" inside `&amp;` and printed a broken
  * entity with half of it highlighted.
+ *
+ * Only a word's start is marked: "a" inside "data" is not the word the reader
+ * typed. Which words count is `highlightTerms` in search-rank.ts.
  */
-function highlight(text: string, query: string) {
-  const words = wordsOfQuery(query).sort((a, b) => b.length - a.length);
+function highlight(text: string, words: string[]) {
   if (!words.length) return escapeHtml(text);
-  const pattern = new RegExp(`(${words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi');
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${words.map(word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'giu');
   return text
     .split(pattern)
     .map((piece, index) => (index % 2 ? `<mark>${escapeHtml(piece)}</mark>` : escapeHtml(piece)))
@@ -84,19 +81,19 @@ export function initSearch(indexUrl: string) {
     href: string,
     title: string,
     meta: string,
-    query: string,
+    terms: string[],
     kind: 'page' | 'endpoint' | 'heading',
     method?: string,
   ) => {
     const node = template!.content.firstElementChild!.cloneNode(true) as HTMLAnchorElement;
     node.href = href;
     node.dataset.searchKind = kind;
-    $('[data-search-title]', node)!.innerHTML = highlight(title, query);
+    $('[data-search-title]', node)!.innerHTML = highlight(title, terms);
     const badge = $('[data-search-method]', node)!;
     badge.hidden = !method;
     $('.api-method-label', badge)!.textContent = method ? methodChipLabel(method) : '';
     if (method) badge.dataset.method = method.toUpperCase();
-    $('small', node)!.innerHTML = highlight(meta, query);
+    $('small', node)!.innerHTML = highlight(meta, terms);
     return node;
   };
 
@@ -123,7 +120,7 @@ export function initSearch(indexUrl: string) {
       return;
     }
     if (!query) {
-      paint('Quick links', (index.quick ?? []).map(link => row(link.h, link.t, link.s, '', link.k ?? 'page', link.m)));
+      paint('Quick links', (index.quick ?? []).map(link => row(link.h, link.t, link.s, [], link.k ?? 'page', link.m)));
       return;
     }
     const hits = ranking.rank(index, query, MAX_RESULTS);
@@ -136,9 +133,10 @@ export function initSearch(indexUrl: string) {
        hides the fact that search guessed. */
     const corrected = hits[0].corrected;
     const count = `${hits.length} result${hits.length === 1 ? '' : 's'}`;
+    const terms = ranking.highlightTerms(corrected ?? query);
     paint(
       corrected ? `${count} for ${corrected}` : count,
-      hits.map(hit => row(hit.href, hit.title, hit.meta, corrected ?? query, hit.kind, hit.method)),
+      hits.map(hit => row(hit.href, hit.title, hit.meta, terms, hit.kind, hit.method)),
     );
   };
 
@@ -191,8 +189,23 @@ export function initSearch(indexUrl: string) {
     if (event.target === dialog) dialog.close();
   });
 
-  input.addEventListener('input', render);
+  /* Ranking the whole index takes tens of milliseconds on a site of a few
+     hundred pages (docs.softr.io): wait for a pause in typing rather than rank
+     every keystroke. */
+  let typing: number | undefined;
+  input.addEventListener('input', () => {
+    clearTimeout(typing);
+    typing = window.setTimeout(() => { typing = undefined; render(); }, 80);
+  });
   input.addEventListener('keydown', event => {
+    /* A key that acts on the list acts on the list for what is typed now: Enter
+       pressed inside the pause would otherwise open a result of the query
+       before the last keystroke. */
+    if (typing !== undefined && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
+      clearTimeout(typing);
+      typing = undefined;
+      render();
+    }
     if (event.key === 'ArrowDown') { event.preventDefault(); setActive(activeIndex + 1); }
     else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(activeIndex - 1); }
     else if (event.key === 'Enter') { event.preventDefault(); items()[activeIndex]?.click(); }
