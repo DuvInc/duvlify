@@ -173,6 +173,28 @@ interface JsxNode {
   attributes?: JsxAttribute[];
 }
 
+/**
+ * A capture named `….2x.webp` (or png, jpg, avif) was taken on a retina screen:
+ * it shows at its real size, half its pixels, capped at the column, instead of
+ * being stretched to the column like every other image. A narrow panel captured
+ * at 2x otherwise showed at nearly twice the size of the text around it
+ * (docs.softr.io, 2026-11-06).
+ */
+const isRetina = (src: string) => /\.2x\.(webp|png|jpe?g|avif)$/i.test(src);
+const displaySize = (src: string, size: Size | null) =>
+  size && isRetina(src) ? { width: Math.round(size.width / 2), height: Math.round(size.height / 2) } : size;
+const retinaStyle = (width: number) => `max-width: min(${width}px, 100%); margin-inline: auto`;
+
+/**
+ * Cloudflare's asset layer answers a path with a raw `@` (a CleanShot file
+ * named `…@2x.webp`) with a 307 to the same path written `%40`: one extra round
+ * trip per image (docs.softr.io, 2026-11-02). The page writes the encoded form.
+ */
+const encodeAt = (value: string) => value.replace(/@/g, '%40');
+
+/** A screen recording written as an image, `![Adding a field](add-field.mp4)`. */
+const isRecording = (src: string) => /\.mp4$/i.test(src);
+
 const isJsx = (node: JsxNode, name: string) =>
   (node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') && node.name === name;
 
@@ -223,36 +245,75 @@ function applyToJsx(node: JsxNode) {
 
   const src = named('src')?.value;
   if (typeof src !== 'string') return;
+  if (isRecording(src)) return jsxImageToVideo(node);
   const size = intrinsicSize(src);
 
   /* A narrower copy for phones, unless the author wrote their own srcset. */
   const responsive = !named('srcSet') && !named('srcset') && responsiveAttributes(src, size?.width);
   if (responsive) {
-    set('srcset', responsive.srcset);
+    set('srcset', encodeAt(responsive.srcset));
     set('sizes', responsive.sizes);
   }
 
-  if (size && !named('width') && !named('height')) {
-    set('width', size.width);
-    set('height', size.height);
+  const shown = displaySize(src, size);
+  if (shown && !named('width') && !named('height')) {
+    set('width', shown.width);
+    set('height', shown.height);
+    if (shown !== size && !named('style')) set('style', retinaStyle(shown.width));
   }
+  if (src.startsWith('/')) named('src')!.value = encodeAt(src);
+}
+
+/** The JSX twin of `imageToVideo`: `<img src="….mp4">` becomes a looping, silent video. */
+function jsxImageToVideo(node: JsxNode) {
+  const label = jsxValue(node, 'alt');
+  node.name = 'video';
+  node.attributes = (node.attributes ?? []).filter(a => !['alt', 'loading', 'decoding'].includes(String(a.name)));
+  for (const flag of ['autoplay', 'loop', 'muted', 'playsinline']) node.attributes.push({ type: 'mdxJsxAttribute', name: flag, value: null });
+  node.attributes.push({ type: 'mdxJsxAttribute', name: 'preload', value: 'metadata' });
+  if (label) node.attributes.push({ type: 'mdxJsxAttribute', name: 'aria-label', value: label });
+  applyToJsxVideo(node);
 }
 
 function applyToElement(node: Element) {
+  const src = node.properties.src;
+  if (typeof src === 'string' && isRecording(src)) return imageToVideo(node, src);
+
   node.properties.loading ??= 'lazy';
   node.properties.decoding ??= 'async';
-
-  const src = node.properties.src;
   if (typeof src !== 'string') return;
   const size = intrinsicSize(src);
 
   const responsive = !node.properties.srcSet && responsiveAttributes(src, size?.width);
   if (responsive) {
-    node.properties.srcSet = responsive.srcset;
+    node.properties.srcSet = encodeAt(responsive.srcset);
     node.properties.sizes = responsive.sizes;
   }
 
-  if (size && !node.properties.width && !node.properties.height) {
+  const shown = displaySize(src, size);
+  if (shown && !node.properties.width && !node.properties.height) {
+    node.properties.width = shown.width;
+    node.properties.height = shown.height;
+    if (shown !== size && !node.properties.style) node.properties.style = retinaStyle(shown.width);
+  }
+  if (src.startsWith('/')) node.properties.src = encodeAt(src);
+}
+
+/**
+ * Screen recordings are MP4 files, lighter than the GIF they replace. Written as
+ * an image, one shows in the same box as a still: looping, silent, no controls,
+ * and the alt text kept as its label.
+ */
+function imageToVideo(node: Element, src: string) {
+  const label = typeof node.properties.alt === 'string' && node.properties.alt ? node.properties.alt : undefined;
+  node.tagName = 'video';
+  node.properties = {
+    src: src.startsWith('/') ? encodeAt(src) : src,
+    autoplay: true, loop: true, muted: true, playsinline: true, preload: 'metadata',
+    ariaLabel: label,
+  };
+  const size = intrinsicSize(src);
+  if (size) {
     node.properties.width = size.width;
     node.properties.height = size.height;
   }
