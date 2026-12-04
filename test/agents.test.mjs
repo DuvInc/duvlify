@@ -282,10 +282,14 @@ describe('search', () => {
   });
 
   test('a tab keeps the search to that section', async () => {
-    const query = 'custom domain';
-    const all = (await call('search', { query, limit: 25 })).structuredContent.pages;
-    const tab = all.find(page => page.tab !== all[0].tab)?.tab;
-    assert.ok(tab, `"${query}" no longer matches pages in two tabs: pick a query that does`);
+    /* The first query that spans two tabs on this site: each site on the engine has its own pages. */
+    let query, tab;
+    for (query of ['custom domain', 'api key', 'agent', 'credits', 'page']) {
+      const all = (await call('search', { query, limit: 25 })).structuredContent.pages;
+      tab = all.find(page => page.tab !== all[0].tab)?.tab;
+      if (tab) break;
+    }
+    assert.ok(tab, 'no query matches pages in two tabs: add one that does');
     const { structuredContent } = await call('search', { query, tab });
     assert.ok(structuredContent.pages.length > 0, `no result in tab ${tab}`);
     for (const page of structuredContent.pages) assert.equal(page.tab, tab);

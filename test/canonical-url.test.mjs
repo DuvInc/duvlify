@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -37,4 +38,14 @@ test('on a subpath, the machine paths are recognised under the base', () => {
   assert.equal(go('https://example.com/docs/mcp/', 'GET', '/docs'), null);
   assert.deepEqual(go('https://example.com/docs/guides/', 'GET', '/docs'), { location: 'https://example.com/docs/guides', status: 301 });
   assert.deepEqual(go('https://example.com/docs/', 'GET', '/docs'), { location: 'https://example.com/docs', status: 301 });
+});
+
+test('with a route, wrangler dev forwards https, so the canonical redirect cannot loop locally', () => {
+  /* With a route, `wrangler dev` hands the Worker the route's host over http and
+     rewrites redirects back to localhost: every request went to https, and the
+     rewritten redirect pointed at itself (the agent suites of five sites on this
+     engine, 2026-12-04). `"dev": { "upstream_protocol": "https" }` avoids it. */
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  if (!/"routes"\s*:/.test(config)) return;
+  assert.match(config, /"upstream_protocol"\s*:\s*"https"/);
 });

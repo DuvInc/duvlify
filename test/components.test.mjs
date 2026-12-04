@@ -1344,3 +1344,16 @@ describe('tables', () => {
     assert.match(html, /<td class="col-prose">/);
   });
 });
+
+test('no test is written twice in one file', () => {
+  /* A merge from the engine once pasted a whole test a second time into the sites
+     built on it, and node:test runs both without a word (2026-12-04). */
+  const dir = path.join(ROOT, 'test');
+  const twice = readdirSync(dir)
+    .filter(name => name.endsWith('.test.mjs'))
+    .flatMap(name => {
+      const names = [...readFileSync(path.join(dir, name), 'utf8').matchAll(/^\s*test\('([^']+)'/gm)].map(m => m[1]);
+      return names.filter((title, i) => names.indexOf(title) !== i).map(title => `${name}: ${title}`);
+    });
+  assert.deepEqual(twice, []);
+});
