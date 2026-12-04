@@ -22,7 +22,7 @@ updated: "2026-12-04"
   silent loop, and `npm run images:variants` commits the phone copies of a
   large site. See [Images](/reference/code-and-diagrams#images).
 - The search dialog marks word starts only, and skips the words a question is
-  made of.
+  made of. [#85](https://github.com/DuvInc/duvlify/pull/85)
 
 ## November 18, 2026: Single-page tabs drop the sidebar
 
