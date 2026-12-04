@@ -122,6 +122,21 @@ const STOP = new Set(
 );
 
 /**
+ * The words the result list marks for a query, longest first so a longer word
+ * wins over its own prefix.
+ *
+ * The words a question is made of are left out, as are single letters: marking
+ * every "a" and "d" of a row for "how do I add a user" made the row unreadable
+ * (docs.softr.io, 2026-11-02). A query made only of such words keeps them, so
+ * the highlight still shows what was searched.
+ */
+export function highlightTerms(query: string): string[] {
+  const typed = [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))];
+  const meaningful = typed.filter(word => word.length > 1 && !STOP.has(word));
+  return (meaningful.length ? meaningful : typed).sort((a, b) => b.length - a.length);
+}
+
+/**
  * The suffixes worth stripping, longest first so `-ations` never becomes
  * `-ation` plus a stray `s`.
  *
