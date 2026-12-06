@@ -673,9 +673,13 @@ describe('source guards', () => {
         const relative = basePath && src.startsWith(`${basePath}/`) ? src.slice(basePath.length) : src;
         const file = path.join(ROOT, 'public', relative.replace(/^\//, ''));
         if (!existsSync(file)) continue;
-        const actual = sizeOf(file);
+        const read = sizeOf(file);
         checked.set(src, true);
-        if (!actual) continue;
+        if (!read) continue;
+        /* A `.2x.` file is shown at half its pixels (rehype-images, `displaySize`). */
+        const actual = /\.2x\.(webp|png|jpe?g|avif)$/i.test(src)
+          ? { width: Math.round(read.width / 2), height: Math.round(read.height / 2) }
+          : read;
         if (actual.width !== Number(width) || actual.height !== Number(height)) {
           wrong.push(`${src}: page says ${width}x${height}, file is ${actual.width}x${actual.height}`);
         }

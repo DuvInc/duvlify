@@ -304,8 +304,11 @@ describe('search', () => {
   });
 
   test('line ranges point at the real text of the real page', async () => {
-    const { structuredContent } = await call('search', { query: samplePage.title });
-    assert.ok(structuredContent.pages.length, 'a page title matched nothing');
+    /* A heading, not the title: passages come from sections, and a title word
+       the body never repeats ("Introduction") yields a page but no passage. */
+    const query = samplePage.headings[0]?.path ?? samplePage.title;
+    const { structuredContent } = await call('search', { query });
+    assert.ok(structuredContent.pages.length, `"${query}" matched nothing`);
     const page = structuredContent.pages[0];
     const chunk = page.chunks[0];
 
