@@ -789,6 +789,9 @@ a.tile { cursor: pointer }
   font-size: 14px;
   font-weight: 600;
   color: var(--accent-strong);
+  /* A long dotted name (data.plan.archive.files_with_text_left_out) breaks instead of
+     widening the page on a phone. */
+  overflow-wrap: anywhere;
 }
 .field-pill {
   padding: 2px 8px;
@@ -797,7 +800,10 @@ a.tile { cursor: pointer }
   color: var(--c-mute);
   font-size: 12px;
   font-weight: 500;
-  white-space: nowrap;
+  /* A long pill (a pattern, an enum list) wraps instead of pushing the page to 1,000 px
+     on a phone; a short one still sits on one line. */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .field-pill.required { background: var(--tone-bad-bg); color: #b91c1c }
 .field-pill.deprecated { background: var(--tone-warn-bg); color: var(--tone-warn-fg); text-decoration: line-through }

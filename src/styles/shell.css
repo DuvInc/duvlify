@@ -187,6 +187,9 @@ html {
   margin-left: auto;
 }
 .article {
+  /* A long word or a bare URL in a link breaks instead of widening the page on a phone.
+     break-word keeps the min-content width, so table columns do not shrink around it. */
+  overflow-wrap: break-word;
   padding: 70px 0 110px;
   min-width: 0;
   font-size: var(--font-reading);
