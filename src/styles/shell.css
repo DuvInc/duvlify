@@ -1525,6 +1525,9 @@ body[data-navigation-mode='unified-sidebar'] {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* The controls go under the brand when both do not fit: with six languages, the
+     Atelier201 API pages were 1 px wider than a 375 px phone. */
+  flex-wrap: wrap;
   gap: 16px;
   color: var(--muted);
   font-size: 12px;
