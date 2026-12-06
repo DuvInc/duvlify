@@ -1199,6 +1199,9 @@ body[data-navigation-mode='unified-sidebar'] {
   border-radius: var(--r-xs);
   padding: .12em .4em;
   font-family: var(--font-mono);
+  /* A long path, such as an API route, wraps instead of pushing the page sideways on a phone.
+     break-word keeps the min-content width, so table columns do not shrink around it. */
+  overflow-wrap: break-word;
 }
 /* Tables. The build (src/lib/rehype-wrap-tables.ts) measures each column and
    tags its cells: `col-text` for short phrases, `col-prose` for sentences, `col-long` for
