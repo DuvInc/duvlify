@@ -51,11 +51,11 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@modelcontextprotocol/server": "2.4.0",
-    "@types/node": "24.19.2",
-    "agents": "0.32.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@types/node": "24.19.4",
+    "agents": "0.35.1",
     "typescript": "6.0.3",
-    "wrangler": "4.156.0"
+    "wrangler": "4.172.0"
   },
   "overrides": {
     "ws": "^8.23.0"
