@@ -138,7 +138,7 @@ remove.
 ## Deploy the static site on Atelier201
 
 Duvlify also runs on [Atelier201](https://atelier201.com), which builds and
-hosts Astro sites. Leave the default Inter font selected, since the build runs
+hosts Astro sites. It is a paid product, and I make it. Leave the default Inter font selected, since the build runs
 offline. From your Duvlify checkout:
 
 ```sh
@@ -147,6 +147,14 @@ atelier201 auth login
 cd "$(npm run --silent atelier:prepare)"
 atelier201 sites create "My docs" --link
 atelier201 site push --wait
+```
+
+Or let your coding agent do it. Open it in your checkout and paste:
+
+```text
+Host these docs on Atelier201. Read https://atelier201.com/agent.md and connect
+my account, then follow "Deploy the static site on Atelier201" in README.md.
+Create a preview link and show it to me. Do not publish before I say yes.
 ```
 
 You get the docs, browser search, Mermaid diagrams, the Markdown twins and
@@ -299,3 +307,16 @@ Duvlify is an independent project. It is not affiliated with, endorsed by, or
 derived from Mintlify. The MDX component vocabulary deliberately overlaps with
 other documentation tools so that existing content renders unedited; nothing else
 is shared.
+
+<!-- products:start -->
+## From the same maker
+
+I also make these products. They are paid, and nothing in this repository needs them.
+
+| | | |
+| :--- | :--- | :--- |
+| <img src="docs/products/lookio.svg" width="28" height="28" alt=""> | [Lookio](https://lookio.app) | Answers questions from your documents, with the source: widget, API and MCP. |
+| <img src="docs/products/atelier201.svg" width="28" height="28" alt=""> | [Atelier201](https://atelier201.com) | Hosts Astro sites. Their owners edit them on the page or by asking an assistant. |
+| <img src="docs/products/crawl82.svg" width="28" height="28" alt=""> | [Crawl82](https://crawl82.com) | SEO and AI search for your coding agent: site audits, Search Console, live results. |
+| <img src="docs/products/ai-glot.svg" width="28" height="28" alt=""> | [AI Glot](https://ai-glot.com) | Translates whole files and keeps their structure: JSON, CSV, Markdown, subtitles. |
+<!-- products:end -->
