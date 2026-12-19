@@ -27,6 +27,9 @@ export function canonicalUrlFor(
   const target = new URL(url.href);
   const safe = method === 'GET' || method === 'HEAD';
   if (target.protocol === 'http:' && !LOCAL.test(target.hostname)) target.protocol = 'https:';
+  /* `//host/page` is a path here, and another site once something resolves it as
+     a URL: the canonical header of the Markdown named that site (2026-12-19). */
+  if (safe && target.pathname.startsWith('//')) target.pathname = target.pathname.replace(/^\/+/, '/');
   const inside = basePath && target.pathname.startsWith(`${basePath}/`) ? target.pathname.slice(basePath.length) : target.pathname;
   if (safe && target.pathname !== '/' && target.pathname.endsWith('/') && !MACHINE.test(inside)) {
     target.pathname = target.pathname.replace(/\/+$/, '') || '/';

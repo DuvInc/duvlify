@@ -39,7 +39,7 @@
     "@iconify-json/lucide": "1.2.150",
     "@iconify/utils": "3.1.7",
     "@lucide/astro": "^1.65.0",
-    "astro": "7.4.13",
+    "astro": "^7.4.13",
     "mermaid": "12.2.0",
     "remark-gfm": "4.0.1",
     "remark-mdx": "3.1.1",
