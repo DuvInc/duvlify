@@ -18,6 +18,11 @@ test('http and a trailing slash are fixed in one hop', () => {
   assert.deepEqual(go('http://docs.example.com/a/b//'), { location: 'https://docs.example.com/a/b', status: 301 });
 });
 
+test('a path that starts with // becomes a path of this site', () => {
+  assert.deepEqual(go('https://docs.example.com//evil.example/guides'), { location: 'https://docs.example.com/evil.example/guides', status: 301 });
+  assert.deepEqual(go('https://docs.example.com//'), { location: 'https://docs.example.com/', status: 301 });
+});
+
 test('the root, a canonical URL and local development are left alone', () => {
   assert.equal(go('https://docs.example.com/'), null);
   assert.equal(go('https://docs.example.com/a/b'), null);
