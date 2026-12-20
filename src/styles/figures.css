@@ -485,9 +485,11 @@ th[aria-sort] .sort-icons { color: var(--c-title) }
 .chart-parts > li:nth-child(5), .chart-whole > :nth-child(5) { --part: 17% }
 .chart-parts > li.picked > i { --mark: inherit }
 
-.chart[data-chart="line"] .mark-2 { --mark: var(--badge-orange) }
-.chart[data-chart="line"] .mark-3 { --mark: var(--badge-purple) }
-.chart[data-chart="line"] .mark-4 { --mark: var(--badge-green) }
+/* Which of these a line wears depends on the accent: `lineHues` in lib/chart.ts. */
+.chart .hue-orange { --mark: var(--badge-orange) }
+.chart .hue-purple { --mark: var(--badge-purple) }
+.chart .hue-green { --mark: var(--badge-green) }
+.chart .hue-blue { --mark: var(--badge-blue) }
 .chart-lines { position: relative; padding: 10px var(--end) 28px calc(var(--scale) + 10px) }
 .chart-plot { position: relative; height: 220px }
 .chart-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
