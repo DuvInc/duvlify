@@ -1,0 +1,14 @@
+---
+/**
+ * The stylesheet of the figures, asked for by the first one on a page. Most
+ * pages have none, and a rule in the main sheet is downloaded and parsed by
+ * every one of them before anything shows. A stylesheet link in the body holds
+ * back what follows it, so a figure never paints unstyled.
+ */
+import href from '../styles/figures.css?url';
+
+const page = Astro.locals as { figureStyles?: boolean };
+const first = !page.figureStyles;
+page.figureStyles = true;
+---
+{first && <link rel="stylesheet" href={href} />}

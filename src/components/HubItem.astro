@@ -1,0 +1,13 @@
+---
+/** Something that goes into a <Hub>, or comes out of it. */
+import Icon from './Icon.astro';
+
+interface Props { side: 'in' | 'out'; title: string; icon?: string }
+const { side, title, icon } = Astro.props;
+---
+<li class="hub-item" data-side={side}>
+  <div class="figure-card">
+    {icon && <span class="figure-icon" aria-hidden="true"><Icon name={icon} size={16} /></span>}
+    <div class="figure-text"><strong>{title}</strong><slot /></div>
+  </div>
+</li>

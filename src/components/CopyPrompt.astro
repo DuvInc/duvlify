@@ -1,0 +1,8 @@
+---
+/** The button that takes a prompt away, in <Prompt> and <PromptNotes>. */
+import Icon from './Icon.astro';
+---
+<button type="button" data-copy-prompt class="copy-swap prompt-copy">
+  <span class="copy-swap-idle"><Icon name="copy" size={14} />Copy prompt</span>
+  <span class="copy-swap-done"><Icon name="check" size={14} />Copied</span>
+</button>

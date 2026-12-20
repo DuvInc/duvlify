@@ -2,10 +2,38 @@
 title: "What's New"
 description: "What changed in Duvlify, newest first. Each entry links to the pull request on GitHub."
 canonical: "https://duvlify.dev/whats-new"
-updated: "2026-12-04"
+updated: "2026-12-20"
 ---
 
 # What's New
+
+## December 20, 2026: Charts, quotes, guided tours and figures
+
+- `<Pins>` numbers the zones of a screenshot.
+  See [Numbered zones](/reference/components#numbered-zones).
+- A code fence marks lines, and shows added and removed ones.
+  See [Point at lines](/reference/code-and-diagrams#point-at-lines).
+- `<Flow>` draws steps in a row, in a column, in a loop or splitting, and `<Hub>`
+  one thing and what surrounds it. Both stack on a phone.
+  See [Which figure](/reference/components#which-figure).
+- `<PromptNotes>` explains a prompt part by part, and `<Prompt>` puts its words
+  first. See [Prompts](/reference/components#prompts).
+- `<Quiz>` checks what was understood, `<Decide>` leads to the right option, and
+  `<Versus>` sets two ways side by side.
+  See [Check what was understood](/reference/components#check-what-was-understood).
+- `<Tour>` walks through real screens with two arrows.
+  See [A guided tour](/reference/components#a-guided-tour).
+- `<Matrix>` shows who can do what.
+  See [Who can do what](/reference/components#who-can-do-what).
+- `<Chart>` draws a Markdown table as bars, columns, lines or shares, and
+  `<Stats>` sets a few numbers large.
+  See [Which chart](/reference/components#which-chart).
+- `<Quote>` gives the exact words of a person, with their source.
+  See [Quotes](/reference/components#quotes).
+- `<Prompt>` has one button, Copy. An `actions` left on one is ignored.
+- `<DataTable>` sorts a table and exports it as CSV.
+  See [Sort and export](/reference/components#sort-and-export).
+- See them together in [Anatomy of a page](/guides/anatomy-of-a-page).
 
 ## December 4, 2026: Agents search better, and the bars stop flickering
 

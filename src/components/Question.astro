@@ -1,0 +1,21 @@
+---
+/** One question of a <Quiz>: two to five <Option>, one of them `right`, and why. */
+import Icon from './Icon.astro';
+
+interface Props { ask: string; why: string }
+const { ask, why } = Astro.props;
+const html = (await Astro.slots.render('default')) ?? '';
+const right = html.match(/data-right[^>]*>.*?<span class="quiz-label">([\s\S]*?)<\/span><\/button>/g) ?? [];
+if (right.length !== 1) throw new Error(`<Question ask="${ask}"> needs exactly one <Option right>`);
+const answer = right[0].slice(right[0].indexOf('quiz-label">') + 12).replace('</span></button>', '');
+---
+<li class="quiz-question">
+  <p class="quiz-count" data-quiz-count></p>
+  <p class="quiz-ask" tabindex="-1">{ask}</p>
+  <div class="quiz-options" role="group" aria-label={ask}><Fragment set:html={html} /></div>
+  <details class="quiz-fold"><summary>Show the answer</summary><p><Fragment set:html={answer} />. {why}</p></details>
+  <div class="quiz-why" aria-live="polite">
+    <p><b data-quiz-verdict></b> {why}</p>
+    <button type="button" class="quiz-next" data-quiz-next>Next<Icon name="arrow-right" size={14} /></button>
+  </div>
+</li>

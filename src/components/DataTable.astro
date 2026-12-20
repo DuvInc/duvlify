@@ -1,0 +1,70 @@
+---
+/**
+ * A Markdown table the reader can sort, and take away as CSV.
+ *
+ * The table inside stays ordinary Markdown, so it keeps its column widths and
+ * its pinned first column, and reads as a table with scripts off. For rows of
+ * numbers worth comparing; a table of words needs neither.
+ */
+import FigureStyles from './FigureStyles.astro';
+import Icon from './Icon.astro';
+import { seo } from '../docs.config';
+import { columnNumbers } from '../lib/column-numbers';
+import { resolveIcon } from '../lib/icon-svg';
+
+interface Props {
+  /** The downloaded file's name, without the extension. Turns the two buttons on. */
+  download?: string;
+  sort?: boolean;
+  caption?: string;
+}
+const { download, sort = true, caption } = Astro.props;
+
+/* The sort buttons and the alignment of numbers are in the HTML: added by the
+   script, they would widen the columns under the reader. */
+let html = (await Astro.slots.render('default')) ?? '';
+if (sort) {
+  const icon = (name: string) => {
+    const svg = resolveIcon(name, 13)!;
+    return `<svg${Object.entries(svg.attributes).map(([key, value]) => ` ${key}="${value}"`).join('')}>${svg.body}</svg>`;
+  };
+  const icons = `<span class="sort-icons" aria-hidden="true">${['chevrons-up-down', 'arrow-up', 'arrow-down'].map(icon).join('')}</span>`;
+  const plain = (cell: string) => cell.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  const rows = [...html.matchAll(/<tr[^>]*>[\s\S]*?<\/tr>/g)]
+    .map(([row]) => [...row.matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(cell => plain(cell[1])))
+    .filter(row => row.length);
+  /* The first column names the row, even when the name is a number. */
+  const isNumber = (column: number) => column > 0 && columnNumbers(rows.map(row => row[column] ?? ''), seo.language) !== null;
+  html = html.replace(/<tr[^>]*>[\s\S]*?<\/tr>/g, row => {
+    let column = -1;
+    return row.replace(/<(t[hd])((?:\s[^>]*)?)>([\s\S]*?)<\/\1>/g, (_cell, tag: string, attributes: string, body: string) => {
+      column += 1;
+      const marked = !isNumber(column) ? attributes
+        : attributes.includes('class="') ? attributes.replace('class="', 'class="col-number ') : `${attributes} class="col-number"`;
+      const content = tag === 'th' && plain(body) ? `<button type="button" class="data-table-sort">${body}${icons}</button>` : body;
+      return `<${tag}${marked}>${content}</${tag}>`;
+    });
+  });
+}
+---
+<FigureStyles />
+<figure class="data-table" data-table data-table-sort={sort ? seo.language : undefined}>
+  <Fragment set:html={html} />
+  {(caption || download) && (
+    <div class="data-table-foot">
+      {caption && <figcaption>{caption}</figcaption>}
+      {download && (
+        <div class="data-table-actions">
+          <button type="button" class="copy-button" data-table-copy aria-label="Copy table" title="Copy table">
+            <span class="copy-button-idle"><Icon name="copy" size={15} /></span>
+            <span class="copy-button-done"><Icon name="check" size={15} /></span>
+          </button>
+          <button type="button" class="copy-button" data-table-download={download} aria-label="Download CSV" title="Download CSV">
+            <span class="copy-button-idle"><Icon name="download" size={15} /></span>
+            <span class="copy-button-done"><Icon name="check" size={15} /></span>
+          </button>
+        </div>
+      )}
+    </div>
+  )}
+</figure>

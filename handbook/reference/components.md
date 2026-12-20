@@ -2,7 +2,7 @@
 title: "Components"
 description: "The complete component vocabulary, rendered on the page that documents it, including callouts, cards, steps, tabs, and trees."
 canonical: "https://duvlify.dev/reference/components"
-updated: "2026-11-20"
+updated: "2026-12-20"
 ---
 
 # Components
@@ -18,15 +18,18 @@ component does.
 
 ## The vocabulary
 
-| Group                  | Tags                                                                                                               |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Structure              | `Tabs`, `Tab`, `CodeGroup`, `CodeBlock`, `Steps`, `Step`, `Columns`, `Column`, `Panel`, `Frame`                    |
-| Emphasis               | `Callout`, `Note`, `Warning`, `Info`, `Tip`, `Check`, `Danger`, `Banner`, `Badge`, `Update`, `Tooltip`             |
-| Content and API        | `Prompt`, `ParamField`, `ResponseField`, `RequestExample`, `ResponseExample`, `Examples`, `Endpoint`               |
-| Disclosure             | `Accordion`, `AccordionGroup`, `Expandable`                                                                        |
-| Audience and variants  | `View`, `Visibility`                                                                                               |
-| Navigation and visuals | `Card`, `CardGroup`, `Tile`, `Tree`, `TreeFolder`, `TreeFile`, `Icon`, `Mermaid`, `Color`, `ColorRow`, `ColorItem` |
-| Actions                | `CTA`, `Button`                                                                                                    |
+| Group                  | Tags                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Structure              | `Tabs`, `Tab`, `CodeGroup`, `CodeBlock`, `Steps`, `Step`, `Columns`, `Column`, `Panel`, `Frame`, `DataTable`                      |
+| Emphasis               | `Callout`, `Note`, `Warning`, `Info`, `Tip`, `Check`, `Danger`, `Banner`, `Badge`, `Update`, `Tooltip`                            |
+| Content and API        | `Prompt`, `PromptNotes`, `PromptPart`, `ParamField`, `ResponseField`, `RequestExample`, `ResponseExample`, `Examples`, `Endpoint` |
+| Disclosure             | `Accordion`, `AccordionGroup`, `Expandable`                                                                                       |
+| Audience and variants  | `View`, `Visibility`                                                                                                              |
+| Navigation and visuals | `Card`, `CardGroup`, `Tile`, `Tree`, `TreeFolder`, `TreeFile`, `Icon`, `Mermaid`, `Color`, `ColorRow`, `ColorItem`                |
+| Figures                | `Pins`, `Pin`, `Flow`, `FlowStep`, `FlowBranch`, `Hub`, `HubItem`, `Versus`, `Side`, `Matrix`                                     |
+| Numbers and voices     | `Chart`, `Stats`, `Stat`, `Quote`                                                                                                 |
+| Interactive            | `Tour`, `TourStop`, `Quiz`, `Question`, `Option`, `Decide`, `Ask`, `Answer`, `Outcome`                                            |
+| Actions                | `CTA`, `Button`                                                                                                                   |
 
 Some tags have shorter aliases. Duvlify keeps them because they match the
 notation most documentation already uses: `FileTree`/`Folder`/`File` for the
@@ -414,6 +417,56 @@ Leave out `caption` when the image needs no visible label. Keep the alt text.
 
 ![A fictional activity dashboard with a rising line and five violet bars](/frame-dashboard.svg)
 
+### Numbered zones
+
+`<Pins>` points at parts of a screenshot. Write the image first, then one
+`<Pin>` per zone. `x`, `y`, `w` and `h` are percentages of the image, from its
+top left corner.
+
+![A weekly activity dashboard with two panels](/frame-dashboard.svg)
+
+1. **Visits**: Pointing at a line lights its zone.
+2. **Top pages**: So does pointing at the zone itself.
+
+```mdx
+<Pins caption="Optional.">
+  ![A weekly activity dashboard with two panels](/frame-dashboard.svg)
+  <Pin title="Visits" x={12} y={42} w={46.5} h={38}>Pointing at a line lights its zone.</Pin>
+</Pins>
+```
+
+### A guided tour
+
+`<Tour>` walks through real screens with two arrows. Write an image, then the
+steps that happen on it: each `<TourStop>` uses the image before it, and the
+camera moves to its zone. The zone is in percent, as in `<Pins>`. Without one,
+the whole image shows. Give it captures 3200 pixels wide: the camera
+comes close, and stops sooner on a smaller image rather than blur it.
+
+![The search dialog, open over a page](/screenshots/tour-search.webp)
+
+1. **Type a word**: Press ⌘K on any page.
+2. **Pick a section**: A result opens on the section, not at the top of the page.
+
+![The Redirects section of the migration guide](/screenshots/tour-page.webp)
+
+3. **Read the answer**: The section is there when the page opens.
+
+![The same page with its actions menu open](/screenshots/tour-menu.webp)
+
+4. **Hand it to an assistant**: The menu copies the page as Markdown, or opens it in ChatGPT, Claude or Perplexity.
+
+_From a question to its answer, on this site._
+
+```mdx
+<Tour title="Optional." caption="Optional.">
+  ![The search dialog](/screenshots/search.webp)
+  <TourStop title="Type a word" x={26} y={13} w={48} h={7}>Press ⌘K on any page.</TourStop>
+  ![The page it opens](/screenshots/page.webp)
+  <TourStop title="Read the answer">The section is there when the page opens.</TourStop>
+</Tour>
+```
+
 ## File trees
 
 - `app/`
@@ -490,6 +543,318 @@ short first column stays pinned so each row keeps its name.
 An empty first row of headers, as Notion and GitBook exports write it, is
 dropped: the row below it becomes the header.
 
+### Sort and export
+
+Wrap a table of figures in `<DataTable>` and each heading becomes a sort button.
+`download` names the CSV file and adds the two actions. `sort={false}` keeps
+your order. A column sorts as numbers when all its cells share one unit.
+
+| Status | Meaning           | Retry after |
+| ------ | ----------------- | ----------- |
+| 429    | Too many requests | 30 s        |
+| 503    | Unavailable       | 5 s         |
+| 409    | Conflict          | 1 s         |
+
+_Press a heading to sort._
+
+```mdx
+<DataTable download="status-codes" caption="Press a heading to sort.">
+
+| Status | Meaning | Retry after |
+| --- | --- | --- |
+| 429 | Too many requests | 30 s |
+
+</DataTable>
+```
+
+### Who can do what
+
+Wrap a table in `<Matrix>` and each `Yes` or `No` cell becomes a mark. Any other
+cell is a "yes, but" and keeps its words. On a page in another language, give
+the two words: `yes="Oui"` and `no="Non"`.
+
+|        | Read | Edit | Publish       | Manage billing |
+| ------ | ---- | ---- | ------------- | -------------- |
+| Admin  | Yes  | Yes  | Yes           | Yes            |
+| Editor | Yes  | Yes  | With a review | No             |
+| Viewer | Yes  | No   | No            | No             |
+
+_Sample roles._
+
+```mdx
+<Matrix caption="Optional.">
+
+| | Edit | Publish |
+| --- | --- | --- |
+| Editor | Yes | With a review |
+| Viewer | No | No |
+
+</Matrix>
+```
+
+## Numbers
+
+### Which chart
+
+A chart is a Markdown table inside `<Chart>`: names in the first column, numbers
+in the next ones. `type` says what the reader should see.
+
+| The reader asks                            | Use                                      |
+| ------------------------------------------ | ---------------------------------------- |
+| Which one is bigger?                       | `type="bars"`, the default               |
+| How much in each period?                   | `type="columns"`                         |
+| Where is it going?                         | `type="line"`, up to four lines          |
+| What is it made of?                        | `type="share"`, parts that add up to 100 |
+| What are the two or three numbers to keep? | [`<Stats>`](#numbers-that-stand-alone)   |
+| What is the exact value of many rows?      | [`<DataTable>`](#sort-and-export)        |
+
+### Compare
+
+`pick` names the row the chart is about, and the others turn grey. Say in the
+`caption` where the numbers come from.
+
+**Weight of a page, as Markdown**
+
+| Page            | Weight  |
+| --------------- | ------- |
+| Configuration   | 30.5 KB |
+| Deploying       | 29.8 KB |
+| Retrieval       | 18.8 KB |
+| Getting started | 7.0 KB  |
+
+_Measured on the build of December 20, 2026._
+
+```mdx
+<Chart title="Optional." pick="Getting started" caption="Where the numbers come from.">
+
+| Page | Weight |
+| --- | --- |
+| Configuration | 30.5 KB |
+| Getting started | 7.0 KB |
+
+</Chart>
+```
+
+Every number keeps the text you wrote, and is read in the language of your site
+(`seo.language`): `1,234` is a thousand in English and a decimal in French. All of them need the same unit, and the
+build stops on a negative number, an empty cell or two units, because a wrong
+chart looks like a right one.
+
+### A short run of periods
+
+**Pages published**
+
+| Month     | Pages |
+| --------- | ----- |
+| July      | 4     |
+| August    | 2     |
+| September | 7     |
+| October   | 9     |
+| November  | 12    |
+| December  | 15    |
+
+_Sample data._
+
+### A trend
+
+Point at the chart to read one period. The table stays under it, closed, for
+the exact numbers. `data` renames its label on a page in another language.
+
+**Questions sent to support, per week**
+
+| Week | After the docs | Before |
+| ---- | -------------- | ------ |
+| W1   | 162            | 140    |
+| W2   | 170            | 146    |
+| W3   | 158            | 151    |
+| W4   | 131            | 149    |
+| W5   | 112            | 157    |
+| W6   | 98             | 160    |
+| W7   | 84             | 166    |
+| W8   | 70             | 172    |
+
+_Sample data._
+
+```mdx
+<Chart type="line" pick="After the docs">
+
+| Week | After the docs | Before |
+| --- | --- | --- |
+| W1 | 162 | 140 |
+| W2 | 170 | 146 |
+| W3 | 158 | 151 |
+
+</Chart>
+```
+
+### Parts of a whole
+
+**Where a page is read**
+
+| Place     | Share |
+| --------- | ----- |
+| Browser   | 58%   |
+| Assistant | 21%   |
+| API       | 14%   |
+| MCP       | 7%    |
+
+_Sample data._
+
+### Numbers that stand alone
+
+- **4**: shapes of chart
+- **0**: chart libraries downloaded
+
+```mdx
+<Stats caption="Optional.">
+  <Stat value="4">shapes of chart</Stat>
+  <Stat value="0">chart libraries downloaded</Stat>
+</Stats>
+```
+
+## Quotes
+
+`<Quote>` holds the exact words of a person. Bold words are highlighted, `href`
+leads to the source, and `photo` adds a face. A Markdown `>` stays the way to
+set a passage apart.
+
+> The idea is that a Markdown-formatted document should be **publishable as-is, as plain text**, without looking like it’s been marked up with tags or formatting instructions.
+>
+> [**John Gruber**](https://daringfireball.net/projects/markdown/), Creator of Markdown
+
+```mdx
+<Quote name="John Gruber" role="Creator of Markdown" href="https://daringfireball.net/projects/markdown/">
+  The idea is that a Markdown-formatted document should be **publishable as-is**.
+</Quote>
+```
+
+Two voices on one subject go side by side in `<Columns>`.
+
+> I know the answer is written somewhere. I just never find it in time.
+>
+> **Maya Lind**, Support, sample
+
+> I answer the same five questions every week, in five different channels.
+>
+> **Tom Okafor**, Operations, sample
+
+## Prompts
+
+`<Prompt>` is a prompt to copy. `<PromptNotes>` adds the reason for
+each part: point at a part to read it. It copies the prompt alone.
+
+**Review a page**
+
+Paste it in your coding agent.
+
+Read this page as a first-time reader. List each sentence you had to read twice.
+
+**The same, explained**
+
+```text
+Read this page as a first-time reader.
+List each sentence you had to read twice.
+```
+
+- **A point of view**: It stops the model from judging as an expert.
+- **Something to count**: A list can be checked. An opinion cannot.
+
+```mdx
+<PromptNotes title="The same, explained">
+  <PromptPart title="A point of view" text="Read this page as a first-time reader.">It stops the model from judging as an expert.</PromptPart>
+</PromptNotes>
+```
+
+## Check what was understood
+
+`<Quiz>` asks one question at a time. Exactly one `<Option>` is `right`, and
+`why` shows as soon as the reader picks. Nothing is sent or stored.
+
+**Did the essentials land?**
+
+1. **What sets the URL of a page?**
+
+   - Its title
+   - Where its file sits in content/
+   - Its position in the sidebar
+
+   Answer: Where its file sits in content/. There is no path field: move the file and the URL moves.
+2. **You add a page and list it in no group. What happens?**
+
+   - It ships without a sidebar row
+   - The build stops
+   - It becomes a draft
+
+   Answer: The build stops. The error names every page with no group, so none is lost.
+
+```mdx
+<Quiz title="Did the essentials land?">
+  <Question ask="What sets the URL of a page?" why="There is no path field.">
+    <Option>Its title</Option>
+    <Option right>Where its file sits in content/</Option>
+  </Question>
+</Quiz>
+```
+
+## Help the reader choose
+
+`<Decide>` asks, then answers. Each `<Answer>` names the `id` it leads to:
+another `<Ask>`, or an `<Outcome>`. A wrong `id` fails the build.
+
+**Which callout do you need?**
+
+What is it true of?
+
+- One passage: **Can the reader lose something?**
+- The whole page: **Banner**
+
+Can the reader lose something?
+
+- Yes, for good: **Danger**
+- Yes, some time: **Warning**
+- No: **Note**
+
+Outcomes:
+
+- **Banner**: It sits above the title.
+- **Danger**: Place it before the step, not after.
+- **Warning**: Say what to check first.
+- **Note**: Or a plain sentence, if it fits in the text.
+
+```mdx
+<Decide title="Which callout do you need?">
+  <Ask id="scope" title="What is it true of?">
+    <Answer to="note">One passage</Answer>
+    <Answer to="banner">The whole page</Answer>
+  </Ask>
+  <Outcome id="banner" title="Banner">It sits above the title.</Outcome>
+  <Outcome id="note" title="Note">Or a plain sentence.</Outcome>
+</Decide>
+```
+
+## Do and don't
+
+**Avoid**
+
+- Click the blue button
+- As mentioned above
+
+**Prefer**
+
+- Select **Create key**
+- A link to the section
+
+```mdx
+<Versus caption="Optional.">
+  <Side title="Avoid" tone="bad">
+    - Click the blue button
+  </Side>
+  <Side title="Prefer" tone="good">
+    - Select **Create key**
+  </Side>
+</Versus>
+```
+
 ## The right rail
 
 Top-level `Panel`, `RequestExample`, and `ResponseExample` content can occupy the
@@ -546,6 +911,107 @@ C --> E["fetch tool"]`
 `actions={true}` adds pan, zoom, reset, and a fullscreen viewer on hover or
 keyboard focus. `placement` positions the inline controls. Set
 `actions={false}` to make a deliberately static diagram.
+
+### Which figure
+
+| You want to show                                       | Use                                                                 |
+| ------------------------------------------------------ | ------------------------------------------------------------------- |
+| What the reader does, with code or images in each step | [`<Steps>`](#steps)                                                 |
+| What happens, in order                                 | [`<Flow>`](#what-happens-in-order)                                  |
+| An order that starts again                             | [`<Flow loop>`](#steps-that-start-again)                            |
+| An order that ends in two or three ways                | [`<Flow>` with `<FlowBranch>`](#steps-that-split)                   |
+| One thing, what feeds it and what it gives             | [`<Hub>`](#one-thing-and-what-surrounds-it)                         |
+| A merge, or any other graph                            | Mermaid                                                             |
+| Who can do what                                        | [`<Matrix>`](#who-can-do-what)                                      |
+| Numbers                                                | [`<Chart>`](#which-chart) or [`<Stats>`](#numbers-that-stand-alone) |
+| What a person said                                     | [`<Quote>`](#quotes)                                                |
+
+### What happens, in order
+
+`<Flow>` takes its shape from its content. Two to four steps make a row, five or
+more a column, and every shape is a column on a phone. A step shows its `icon`,
+or its number without one. `direction="column"` asks for the column sooner.
+
+1. **Write**: One MDX file in `content/`.
+2. **Build**: The page, its Markdown, its search entry.
+3. **Deploy**: Static files on Cloudflare.
+
+```mdx
+<Flow title="Optional." caption="Optional.">
+  <FlowStep title="Write" icon="file">One MDX file in `content/`.</FlowStep>
+  <FlowStep title="Build" icon="layers">The page, its Markdown, its search entry.</FlowStep>
+  <FlowStep title="Deploy" icon="globe">Static files on Cloudflare.</FlowStep>
+</Flow>
+```
+
+### Steps that start again
+
+`loop` says what starts them again. It takes two, three, four or six steps.
+
+1. **The product changes**: A screen, a label, a limit.
+2. **The agent compares**: The page against the code.
+3. **You review**: Only the sentences that changed.
+4. **The site builds**: Page, Markdown and search at once.
+
+Then back to step 1: At the next release.
+
+```mdx
+<Flow loop="At the next release">
+  <FlowStep title="The product changes">A screen, a label, a limit.</FlowStep>
+  <FlowStep title="The agent compares">The page against the code.</FlowStep>
+  <FlowStep title="You review">Only the sentences that changed.</FlowStep>
+</Flow>
+```
+
+### Steps that split
+
+End a `<Flow>` with two or three `<FlowBranch>`. `when` is the condition,
+and `tone` (`good` or `bad`) colours it.
+
+1. **A request arrives**
+
+- **If: Accept: text/markdown**
+
+  1. **The .md copy**
+- **If: Anything else**
+
+  1. **The HTML page**
+
+```mdx
+<Flow caption="Optional.">
+  <FlowStep title="A request arrives" icon="globe" />
+  <FlowBranch when="Accept: text/markdown">
+    <FlowStep title="The .md copy" />
+  </FlowBranch>
+  <FlowBranch when="Anything else">
+    <FlowStep title="The HTML page" />
+  </FlowBranch>
+</Flow>
+```
+
+### One thing and what surrounds it
+
+`<Hub>` puts one thing in the middle, what feeds it on the left and what it
+gives on the right.
+
+**Worker**
+
+In:
+
+- **Request**
+
+Out:
+
+- **HTML**
+- **Markdown**
+
+```mdx
+<Hub title="Worker" text="Optional." icon="zap">
+  <HubItem side="in" title="Request" icon="globe" />
+  <HubItem side="out" title="HTML" icon="file" />
+  <HubItem side="out" title="Markdown" icon="bot" />
+</Hub>
+```
 
 ## Icons
 

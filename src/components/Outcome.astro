@@ -1,0 +1,9 @@
+---
+/** Where a <Decide> ends. */
+interface Props { id: string; title: string }
+const { id, title } = Astro.props;
+---
+<div class="decide-outcome" data-decide-id={id} tabindex="-1">
+  <p class="decide-title">{title}</p>
+  <div class="decide-text"><slot /></div>
+</div>

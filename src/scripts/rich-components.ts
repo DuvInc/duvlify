@@ -15,7 +15,6 @@ export function initRichComponents() {
   initBanner();
   initRightRail();
   initViews();
-  initPromptActions();
   initTrees();
 }
 
@@ -148,15 +147,6 @@ function initViews() {
   place();
   desktopRail.addEventListener('change', place);
   syncView();
-}
-
-function initPromptActions() {
-  $$<HTMLAnchorElement>('[data-prompt-cursor]').forEach(link => {
-    const prompt = link.closest<HTMLElement>('.prompt');
-    if (!prompt) return;
-    const content = $('[data-prompt-content]', prompt)?.textContent?.trim() || '';
-    link.href = `cursor://anysphere.cursor-deeplink/prompt?text=${encodeURIComponent(content)}`;
-  });
 }
 
 /*

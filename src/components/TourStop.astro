@@ -1,0 +1,14 @@
+---
+/** One step of a <Tour>: `x`, `y`, `w` and `h` in percent of the image before it, or none for all of it. */
+import { cssNumber } from '../lib/css-value';
+
+interface Props { title: string; x?: number; y?: number; w?: number; h?: number }
+const { title } = Astro.props;
+const given = [Astro.props.x, Astro.props.y, Astro.props.w, Astro.props.h];
+const zone = given.map(value => cssNumber(value, 0, 100));
+const [x, y, w, h] = zone;
+if (given.some(value => value !== undefined) && (x === undefined || y === undefined || !w || !h || x + w > 100 || y + h > 100)) {
+  throw new Error(`<TourStop title="${title}"> needs x, y, w and h in percent, inside the image, or none of them`);
+}
+---
+<li class="tour-stop" data-zone={w ? zone.join(' ') : undefined}><div class="figure-text"><strong>{title}</strong><slot /></div></li><Fragment set:html="<!--/stop-->" />

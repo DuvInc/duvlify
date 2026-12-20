@@ -1,0 +1,12 @@
+---
+/** Two to four numbers worth a stop, each a <Stat>. */
+import FigureStyles from './FigureStyles.astro';
+
+interface Props { caption?: string }
+const { caption } = Astro.props;
+---
+<FigureStyles />
+<figure class="stats">
+  <ul><slot /></ul>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

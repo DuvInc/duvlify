@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { cssColor, cssCounter, cssCustomProperties } from '../src/lib/css-value.ts';
+import { codeMarks } from '../src/lib/code-marks.ts';
+import { cssColor, cssCounter, cssCustomProperties, cssNumber } from '../src/lib/css-value.ts';
 import { mp4Size } from '../src/lib/mp4-size.ts';
 import { ROUTE_HEADERS, routeHeaderRules } from '../src/lib/route-headers.ts';
 import { rehypeInlineLinks } from '../src/lib/rehype-inline-links.ts';
@@ -146,6 +147,29 @@ describe('css-value: what a page is allowed to put in a style attribute', () => 
   });
 });
 
+describe('codeMarks: the lines a fence points at', () => {
+  test('reads marks, additions and removals apart, in any order', () => {
+    const { mark, ins, del } = codeMarks('title="a {9}.ts" ins={3} {1,4-6} del={2}', 6);
+    assert.deepEqual([[...mark], [...ins], [...del]], [[1, 4, 5, 6], [3], [2]]);
+  });
+
+  test('a fence with no marks has none', () => {
+    const { mark, ins, del } = codeMarks('title="src/client.ts"', 3);
+    assert.equal(mark.size + ins.size + del.size, 0);
+  });
+
+  test('refuses a line the block does not have, and a backwards range', () => {
+    assert.throws(() => codeMarks('ins={4}', 3), /line 4/);
+    assert.throws(() => codeMarks('{6-4}', 9), /not a range/);
+    assert.throws(() => codeMarks('{1-999999999999}', 9), /line 999999999999/);
+    assert.throws(() => codeMarks('ins={2} del={1-3}', 9), /line 2 is both/);
+  });
+});
+
+test('cssNumber clamps a number and drops everything else', () => {
+  assert.deepEqual([cssNumber('12.5', 0, 100), cssNumber(140, 0, 100), cssNumber('1;color:red', 0, 100), cssNumber('', 0, 100)], [12.5, 100, undefined, undefined]);
+});
+
 describe('slugify: a label that has to survive becoming an anchor', () => {
   test('turns a date written for a reader into a usable fragment', () => {
     assert.equal(slugify('August 3, 2026'), 'august-3-2026');
@@ -213,6 +237,41 @@ describe('component authoring contract', () => {
       .replace(/`[^`\n]*`/g, '');
     assert.doesNotMatch(prose, /<(?:Color|Tree)\./, 'component member syntax leaked into Markdown');
     assert.doesNotMatch(prose, /<(?:View|Panel|Mermaid)\b/, 'a component tag leaked into Markdown');
+  });
+
+  test('figures keep all their words in the Markdown twin', t => {
+    if (!existsSync(markdownPath)) return t.skip('this distribution has no component gallery');
+    /* Text held in an attribute vanishes from the twin unless its handler
+       writes it, and nothing else would notice. */
+    const prose = readFileSync(markdownPath, 'utf8').replace(/^(`{3,})mdx[\s\S]*?^\1$/gm, '');
+    for (const expected of [
+      '1. **Visits**: Pointing at a line lights its zone.',
+      '**If: Accept: text/markdown**',
+      'Read this page as a first-time reader.\nList each sentence you had to read twice.',
+      '**A point of view**: It stops the model',
+      'Answer: Where its file sits in content/. There is no path field',
+      '- One passage: **Can the reader lose something?**',
+      '- **Danger**: Place it before the step',
+      '**Prefer**',
+      '1. **Type a word**: Press',
+      '3. **Read the answer**: The section',
+      'Then back to step 1: At the next release.',
+      '1. **Write**: One MDX file',
+      '**Weight of a page, as Markdown**',
+      '- **4**: shapes of chart',
+      '> The idea is that a Markdown-formatted document',
+      '> [**John Gruber**](https://daringfireball.net/projects/markdown/), Creator of Markdown',
+    ]) assert.ok(prose.includes(expected), `the twin lost: ${expected}`);
+    assert.match(prose, /\| Editor +\| Yes +\| Yes +\| With a review +\| No +\|/);
+    assert.doesNotMatch(prose.replace(/`[^`\n]*`/g, ''), /<(?:Pins?|Flow|Hub|Prompt|DataTable|Quiz|Question|Option|Decide|Ask|Answer|Outcome|Versus|Side|Tour|TourStop|Matrix|Chart|Stats?|Quote)/);
+  });
+
+  test('a change in a fence shows on the page and reads as a diff in the twin', t => {
+    const page = path.join(distDir, 'reference', 'code-and-diagrams');
+    if (!existsSync(`${page}.md`)) return t.skip('this distribution has no such page');
+    const html = readFileSync(path.join(page, 'index.html'), 'utf8');
+    for (const marker of ['line line-mark', 'line line-del', 'line line-ins']) assert.ok(html.includes(marker), marker);
+    assert.match(readFileSync(`${page}.md`, 'utf8'), /```diff title="src\/client\.ts"\n[\s\S]*?\n- +timeout: 5_000,\n\+ +timeout: 30_000,/);
   });
 
   test('a changelog label is linkable however it is written', t => {
@@ -285,6 +344,19 @@ describe('the site-wide banner', () => {
  * made once, is invisible in review, and is one grep away from never recurring.
  */
 describe('source guards', () => {
+  test('every component an author can write is in the vocabulary', t => {
+    const page = path.join(ROOT, 'content/reference/components.mdx');
+    if (!existsSync(page)) return t.skip('this distribution has no component reference');
+    const source = readFileSync(path.join(SRC, 'components', 'mdx-components.ts'), 'utf8');
+    const names = [...source.slice(source.indexOf('export const mdxComponents')).matchAll(/^ {2}([A-Z]\w+)[,:]/gm)].map(match => match[1]);
+    assert.ok(names.length > 50, 'no component list was read');
+    const text = readFileSync(page, 'utf8').split('## Callouts')[0];
+    /* Written by the API reference itself, never by an author. */
+    const internal = ['ApiRequestDetails', 'ApiResponseDetails'];
+    const missing = names.filter(name => !internal.includes(name) && !text.includes(`\`${name}\``));
+    assert.deepEqual(missing, [], 'registered, but absent from the vocabulary table');
+  });
+
   test('Mermaid draws with the classic look, not the library default', () => {
     /* Mermaid 12 changed the default look to `neo` (hard corners, a drop shadow
        on every node). Nothing breaks and the diagram still renders, so only a
@@ -849,10 +921,11 @@ describe('source guards', () => {
   test('every value reaching a style attribute comes from a vetted builder', () => {
     /* The shape this forbids is style={`--x:${somethingAnAuthorWrote}`}. A `;`
        in that value ends the declaration and everything after it is a property
-       the author never wrote — applied to that element. Two builders are
-       allowed to produce such a string: the sanitisers in lib/css-value.ts, and
-       lib/language-icon.ts, whose input is the build's own slug. */
-    const vetted = ['css-value', 'language-icon'];
+       the author never wrote — applied to that element. Three builders are
+       allowed to produce such a string: the sanitisers in lib/css-value.ts,
+       lib/language-icon.ts, whose input is the build's own slug, and
+       lib/chart.ts, which turns a table into numbers or stops the build. */
+    const vetted = ['css-value', 'language-icon', 'lib/chart'];
     const offenders = sourceFiles()
       .filter(file => file.endsWith('.astro'))
       .filter(file => {
@@ -1360,4 +1433,21 @@ test('no test is written twice in one file', () => {
       return names.filter((title, i) => names.indexOf(title) !== i).map(title => `${name}: ${title}`);
     });
   assert.deepEqual(twice, []);
+});
+
+/*
+ * `--accent` is the same colour in both modes, so a black accent vanishes on the
+ * dark page: the category icons and the active tab's underline did. Only a pin
+ * reads it, because a screenshot does not change with the mode.
+ */
+test('styles read the mode-aware accent, except on a screenshot', () => {
+  const dir = path.join(ROOT, 'src/styles');
+  const wrong = [];
+  for (const file of readdirSync(dir).filter(name => name.endsWith('.css'))) {
+    const css = readFileSync(path.join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (body.includes('var(--accent)') && !selector.includes('.pin')) wrong.push(`${file}: ${selector.trim()}`);
+    }
+  }
+  assert.deepEqual(wrong, [], 'use var(--accent-strong)');
 });

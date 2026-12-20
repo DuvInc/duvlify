@@ -1,27 +1,23 @@
 ---
-/** A copyable prompt to hand to an assistant. */
+/**
+ * A prompt to hand to an assistant, drawn as the box it will be pasted into:
+ * the words first, and the copy button where Send would be.
+ */
+import CopyPrompt from './CopyPrompt.astro';
 import Icon from './Icon.astro';
 
 interface Props {
   title?: string;
   description?: string;
-  actions?: Array<'copy' | 'cursor'>;
   icon?: string;
 }
-const { title, description, actions = ['copy'], icon = 'sparkles' } = Astro.props;
-const showCopy = actions.includes('copy');
-const showCursor = actions.includes('cursor');
+const { title, description, icon = 'sparkles' } = Astro.props;
 ---
-<div class="prompt">
-  <span class="prompt-mark" aria-hidden="true"><Icon name={icon} size={15} /></span>
-  <div class="prompt-body">
-    {title && <strong>{title}</strong>}
+<div class="prompt" data-prompt>
+  {title && <p class="prompt-title"><Icon name={icon} size={15} />{title}</p>}
+  <div class="prompt-content" data-prompt-content><slot /></div>
+  <div class="prompt-foot">
     {description && <p>{description}</p>}
-    <div data-prompt-content><slot /></div>
+    <CopyPrompt />
   </div>
-  {showCopy && <button type="button" data-copy-prompt class="copy-swap">
-    <span class="copy-swap-idle">Copy prompt</span>
-    <span class="copy-swap-done">Copied</span>
-  </button>}
-  {showCursor && <a class="prompt-cursor" data-prompt-cursor href="#">Open in Cursor</a>}
 </div>

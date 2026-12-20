@@ -1,0 +1,30 @@
+---
+/**
+ * A few questions to check what was understood. One at a time: the right answer
+ * and its reason show as soon as one is picked, then a score. Nothing is sent
+ * or stored. With scripts off, every question is there, its answer in a fold.
+ */
+import FigureStyles from './FigureStyles.astro';
+
+interface Props { title?: string; caption?: string }
+const { title, caption } = Astro.props;
+let html = (await Astro.slots.render('default')) ?? '';
+const count = html.match(/<li class="quiz-question/g)?.length ?? 0;
+if (!count) throw new Error('<Quiz> needs at least one <Question>');
+let index = 0;
+html = html
+  .replace('class="quiz-question"', 'class="quiz-question on"')
+  .replace(/(data-quiz-count[^>]*>)/g, tag => `${tag}Question ${++index} of ${count}`);
+---
+<FigureStyles />
+<figure class="figure" data-quiz>
+  {title && <p class="figure-title">{title}</p>}
+  <ol class="quiz">
+    <Fragment set:html={html} />
+    <li class="quiz-end" tabindex="-1">
+      <p class="quiz-score"><b data-quiz-score></b> of {count}</p>
+      <button type="button" class="quiz-next" data-quiz-again>Try again</button>
+    </li>
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

@@ -1,0 +1,39 @@
+---
+/**
+ * A screenshot with numbered zones, and what each one is.
+ *
+ *     <Pins caption="…">
+ *       ![The table view](/images/table.2x.webp)
+ *       <Pin title="Filters" x={3} y={14} w={54} h={8}>Narrow the rows.</Pin>
+ *     </Pins>
+ *
+ * The zones are percentages of the image, so they hold at every width. The
+ * image is an ordinary Markdown image: it keeps its phone copy and its reserved
+ * size, but not its lightbox. Pointing at a zone or at its line lights one and
+ * dims the rest, in CSS alone; the list under the image says everything without it.
+ */
+import FigureStyles from './FigureStyles.astro';
+import { cssNumber } from '../lib/css-value';
+
+interface Props { caption?: string }
+const { caption } = Astro.props;
+
+const html = (await Astro.slots.render('default')) ?? '';
+const start = html.indexOf('<li class="pin"');
+const image = start === -1 ? html : html.slice(0, start);
+const size = (name: string) => cssNumber(image.match(new RegExp(`<img[^>]*\\s${name}="([\\d.]+)"`))?.[1], 1, 20000);
+const width = size('width');
+const height = size('height');
+if (start === -1) throw new Error('<Pins> needs at least one <Pin>');
+if (!width || !height) throw new Error('<Pins> needs a Markdown image first, from a file in public/');
+/* A `.2x` capture stops at its own size: the zones stop with it. */
+const cap = cssNumber(image.match(/max-width:\s*min\((\d+)px/)?.[1], 1, 20000);
+---
+<FigureStyles />
+<figure class="pins-figure">
+  <div class="pins" style={`--ratio:${height / width};${cap ? `max-width:${cap}px` : ''}`}>
+    <div class="pins-image"><Fragment set:html={image} /></div>
+    <ol class="pins-list"><Fragment set:html={html.slice(start)} /></ol>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

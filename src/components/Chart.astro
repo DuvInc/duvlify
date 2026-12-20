@@ -1,0 +1,92 @@
+---
+/**
+ * A Markdown table, drawn. The first column names, the next ones count.
+ *
+ * `bars` compares names, `columns` a short run of dates, `line` shows a trend
+ * and `share` one whole in parts. Everything is drawn at build time: the script
+ * only adds the reading line of a `line` chart. Where a chart does not print
+ * every number, the table stays under it.
+ */
+import FigureStyles from './FigureStyles.astro';
+import Icon from './Icon.astro';
+import { seo } from '../docs.config';
+import { chartData, chartTop, spreadLabels, type ChartType } from '../lib/chart';
+
+interface Props {
+  type?: ChartType;
+  title?: string;
+  caption?: string;
+  /** The row, or the line, the chart is about. The others turn grey. */
+  pick?: string;
+  /** What opens the numbers of a line chart. */
+  data?: string;
+}
+const { type = 'bars', title, caption, pick, data: dataLabel = 'Data' } = Astro.props;
+
+const html = (await Astro.slots.render('default')) ?? '';
+const { names, series, before, after } = chartData(html, type, seo.language);
+const marks = type === 'line' ? series.map(({ name }) => name) : names;
+if (pick && !marks.includes(pick)) throw new Error(`<Chart pick="${pick}"> is in no ${type === 'line' ? 'column' : 'row'} of its table`);
+const tone = (name: string, index: number) => (pick ? (name === pick ? 'picked' : 'rest') : `mark-${index + 1}`);
+
+const [{ cells, values }] = series;
+const highest = Math.max(...series.flatMap(line => line.values));
+/* Every bar leaves the room of the longest number, or the long ones shrink. */
+const room = Math.max(...cells.map(cell => cell.length));
+
+const top = chartTop(highest);
+const x = (index: number) => Number(((index / (names.length - 1)) * 100).toFixed(3));
+const y = (value: number) => Number((100 - (value / top) * 100).toFixed(3));
+const tick = (value: number) => `${before}${new Intl.NumberFormat(seo.language).format(value)}${after}`;
+const ends = type === 'line' ? spreadLabels(series.map(line => y(line.values.at(-1)!)), 11) : [];
+const path = (points: number[]) => points.map((value, index) => `${index ? 'L' : 'M'}${x(index)} ${y(value)}`).join('');
+const every = Math.ceil(names.length / 6);
+const endRoom = Math.max(...series.map(({ name, cells: own }) => name.length + own.at(-1)!.length));
+const summary = series.map(({ name, cells: own }) => `${name}: ${names[0]} ${own[0]}, ${names.at(-1)} ${own.at(-1)}`).join('. ');
+---
+<FigureStyles />
+<figure class:list={['figure', 'chart', { 'has-pick': pick }]} data-chart={type}>
+  {title && <p class="figure-title">{title}</p>}
+
+  {(type === 'bars' || type === 'columns') && (
+    <ul class:list={['chart-bars', { many: names.length > 6 }]} style={`--room:${room}ch;--names:${Math.max(...names.map(name => name.length)) + 1}ch`}>
+      {names.map((name, index) => (
+        <li class={tone(name, index)} style={`--v:${Number((values[index] / highest).toFixed(4))}`}>
+          <span class="chart-name">{name}</span>{' '}
+          <span class="chart-track"><i aria-hidden="true"></i><b>{cells[index]}</b></span>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  {type === 'share' && (
+    <>
+      <div class="chart-whole" aria-hidden="true">{names.map((name, index) => <i class={tone(name, index)} style={`flex-grow:${values[index]}`}></i>)}</div>
+      <ul class="chart-parts">{names.map((name, index) => <li class={tone(name, index)}><i aria-hidden="true"></i>{name}{' '}<b>{cells[index]}</b></li>)}</ul>
+    </>
+  )}
+
+  {type === 'line' && (
+    <>
+      <div class="chart-lines" style={`--end:${endRoom + 3}ch;--scale:${tick(top).length}ch`}>
+        <div class="chart-plot" role="img" aria-label={summary}>
+          {[top, top / 2, 0].map((value, index) => <span class="chart-rule" style={`top:${index * 50}%`}><em>{tick(value)}</em></span>)}
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {series.map(({ name, values: own }, index) => <path class={tone(name, index)} d={path(own)} />)}
+          </svg>
+          {series.map(({ name, values: own }, index) => <i class:list={['chart-dot', tone(name, index)]} style={`top:${y(own.at(-1)!)}%`}></i>)}
+        </div>
+        <ul class="chart-ends" aria-hidden="true">
+          {series.map(({ name, cells: own }, index) => <li class={tone(name, index)} style={`top:${ends[index]}%`}><i></i>{name}{' '}<b>{own.at(-1)}</b></li>)}
+        </ul>
+        <div class="chart-dates" aria-hidden="true">{names.map((name, index) => index % every === 0 && <span style={`left:${x(index)}%`}>{name}</span>)}</div>
+      </div>
+      <details class="chart-data">
+        <summary><Icon name="chevron-right" size={14} />{dataLabel}</summary>
+        <Fragment set:html={html} />
+      </details>
+    </>
+  )}
+
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

@@ -81,11 +81,12 @@ if (!pages.length) fail('no pages left to snapshot after exclusions.');
  * answer, with nothing else on the page to correct it.
  */
 if (pages.some(page => /\/\/[^/]*example\.com/.test(page.url))) {
-  console.warn(
-    'snapshot-manual: warning — pages still carry the placeholder origin.\n' +
-      '  Every `canonical:` line in handbook/ will name example.com.\n' +
-      '  Re-run with the real origin:  SITE_URL=https://your-host npm run manual:snapshot',
-  );
+  const message =
+    'the pages carry the placeholder origin, so every `canonical:` line would name example.com.\n' +
+    '  Run with the real origin:  SITE_URL=https://your-host npm run manual:snapshot';
+  /* A warning here was missed once, and CI refused the whole folder. */
+  if (CHECK || FORCE) console.warn(`snapshot-manual: warning: ${message}`);
+  else fail(message);
 }
 
 /* One index, written by hand rather than generated, because it has to say what

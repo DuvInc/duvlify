@@ -1,0 +1,8 @@
+---
+/** One answer to a <Question>. `right` marks the good one. */
+import Icon from './Icon.astro';
+
+interface Props { right?: boolean }
+const { right = false } = Astro.props;
+---
+<button type="button" class="quiz-option" disabled data-right={right ? '' : undefined}><span class="quiz-mark" aria-hidden="true"><Icon name={right ? 'check' : 'x'} size={12} /></span><span class="quiz-label"><slot /></span></button>

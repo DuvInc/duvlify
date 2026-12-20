@@ -57,6 +57,7 @@ The live version of these pages, always current, is at
 
 - [Getting started](./getting-started.md)
 - [Authoring pages](./guides/authoring.md)
+- [Anatomy of a page](./guides/anatomy-of-a-page.md)
 - [API reference pages](./guides/api-reference.md)
 - [Deploying](./guides/deployment.md)
 - [Publishing in several languages](./guides/internationalization.md)

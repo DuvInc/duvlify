@@ -1,0 +1,31 @@
+---
+/**
+ * A prompt that explains itself. It reads as one message, each part underlined
+ * in its own colour; pointing at a part, tabbing to it or tapping it shows why
+ * it is there. The button copies the prompt without the reasons.
+ *
+ * With scripts off, or on paper, every reason is listed beside the message.
+ */
+import FigureStyles from './FigureStyles.astro';
+import CopyPrompt from './CopyPrompt.astro';
+
+interface Props { title?: string; caption?: string }
+const { title, caption } = Astro.props;
+
+const html = (await Astro.slots.render('default')) ?? '';
+const parts = html.split(/(?=<p class="prompt-part-text")/).filter(part => part.startsWith('<p class="prompt-part-text"'));
+if (!parts.length) throw new Error('<PromptNotes> needs at least one <PromptPart>');
+const cut = (part: string) => part.indexOf('<div class="prompt-part-why"');
+/* The first part is lit, and its reason shown, before any script runs. */
+const message = parts.map(part => part.slice(0, cut(part))).join('').replace('<span', '<span class="on"');
+const reasons = parts.map(part => part.slice(cut(part))).join('').replace('class="prompt-part-why"', 'class="prompt-part-why on"');
+---
+<FigureStyles />
+<figure class="figure" data-prompt data-prompt-notes>
+  {title && <p class="figure-title">{title}</p>}
+  <div class="prompt-notes">
+    <div class="prompt-message"><Fragment set:html={message} /><CopyPrompt /></div>
+    <div class="prompt-reasons"><Fragment set:html={reasons} /></div>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

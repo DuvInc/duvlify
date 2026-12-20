@@ -1,0 +1,98 @@
+---
+/**
+ * Real screens, one step at a time: the arrows move the camera to the part that
+ * matters and say what happens there.
+ *
+ *     <Tour caption="…">
+ *       ![The search dialog](/images/search.2x.webp)
+ *       <TourStop title="Type a word" x={20} y={10} w={60} h={12}>Results come as you type.</TourStop>
+ *       ![The page it opens](/images/page.2x.webp)
+ *       <TourStop title="Read the section">The page opens on it.</TourStop>
+ *     </Tour>
+ *
+ * A stop shows the image written before it. Its zone is in percent of the image,
+ * as in <Pins>; without one, the whole image shows. With scripts off, or on
+ * paper, the images are followed by every step, numbered.
+ */
+import FigureStyles from './FigureStyles.astro';
+import Icon from './Icon.astro';
+import { cssNumber } from '../lib/css-value';
+
+interface Props { title?: string; caption?: string }
+const { title, caption } = Astro.props;
+
+/** The stage's height for a width of 1, and how close the camera may come. */
+const FRAME = 0.62;
+const CLOSEST = 2.4;
+/** Image pixels under each pixel of the article's 712px column before text looks soft: 1.5 reads sharp on a retina screen. */
+const SHARP = 712 * 1.5;
+
+const html = (await Astro.slots.render('default')) ?? '';
+const screens: { image: string; ratio: number; closest: number }[] = [];
+const stops: { html: string; screen: number; zone?: number[] }[] = [];
+for (const piece of html.split(/(<li class="tour-stop"[\s\S]*?<\/li><!--\/stop-->)/)) {
+  if (piece.startsWith('<li class="tour-stop"')) {
+    if (!screens.length) throw new Error('<Tour> needs a Markdown image before its first <TourStop>');
+    const zone = piece.match(/data-zone="([\d. ]+)"/)?.[1].split(' ').map(Number);
+    stops.push({ html: piece, screen: screens.length - 1, zone });
+  } else if (/<img\b/.test(piece)) {
+    const size = (name: string) => cssNumber(piece.match(new RegExp(`<img[^>]*\\s${name}="([\\d.]+)"`))?.[1], 1, 20000);
+    const [width, height] = [size('width'), size('height')];
+    if (!width || !height) throw new Error('<Tour> needs Markdown images from files in public/');
+    const pixels = /\ssrc="[^"]*\.2x\.\w+"/i.test(piece) ? width * 2 : width;
+    /* The camera comes close: the narrow copy made for a phone would be blurred. */
+    screens.push({ image: piece.replace(/\s(?:srcset|sizes|style)="[^"]*"/gi, ''), ratio: height / width, closest: Math.min(CLOSEST, pixels / SHARP) });
+  }
+}
+if (stops.length < 2) throw new Error('<Tour> needs at least two <TourStop>');
+
+const keep = (value: number, min: number) => Math.min(0, Math.max(min, value));
+const views = stops.map(({ screen, zone }) => {
+  const { ratio, closest } = screens[screen];
+  const whole = Math.max(1, FRAME / ratio);
+  if (!zone) {
+    const zoom = Math.min(1, FRAME / ratio);
+    return { x: ((1 - zoom) / 2) * 100, y: ((FRAME - ratio * zoom) / 2 / ratio) * 100, zoom };
+  }
+  const [x, y, w, h] = zone.map(value => value / 100);
+  const zoom = Math.max(whole, Math.min(closest, 0.9 / w, (0.86 * FRAME) / (h * ratio)));
+  return {
+    x: keep(0.5 - (x + w / 2) * zoom, 1 - zoom) * 100,
+    y: (keep(FRAME / 2 - (y + h / 2) * ratio * zoom, FRAME - ratio * zoom) / ratio) * 100,
+    zoom,
+  };
+});
+/** Everything but the zone: the screen, with the zone cut out of it. */
+const around = ([x, y, w, h]: number[]) =>
+  `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${x}% ${y}%,${x + w}% ${y}%,${x + w}% ${y + h}%,${x}% ${y + h}%,${x}% ${y}%)`;
+const camera = (view:{ x: number; y: number; zoom: number }) =>
+  `--tx:${view.x.toFixed(2)}%;--ty:${view.y.toFixed(2)}%;--zoom:${view.zoom.toFixed(3)}`;
+---
+<FigureStyles />
+<figure class="figure" data-tour>
+  {title && <p class="figure-title">{title}</p>}
+  <div class="tour-stage" style={`--frame:${1 / FRAME}`}>
+    {screens.map(({ image }, index) => (
+      <div class:list={['tour-screen', index === 0 && 'on']} style={camera(views[stops.findIndex(stop => stop.screen === index)] ?? { x: 0, y: 0, zoom: 1 })}>
+        <Fragment set:html={image} />
+        {stops.map(({ screen, zone }, stop) => screen === index && zone && (
+          <Fragment>
+            <span class:list={['tour-dim', stop === 0 && 'on']} data-stop={stop} aria-hidden="true" style={`clip-path:${around(zone)}`}></span>
+            <span class:list={['tour-zone', stop === 0 && 'on']} data-stop={stop} aria-hidden="true" style={`left:${zone[0]}%;top:${zone[1]}%;width:${zone[2]}%;height:${zone[3]}%`}></span>
+          </Fragment>
+        ))}
+      </div>
+    ))}
+  </div>
+  <ol class="tour-stops"><Fragment set:html={stops.map(stop => stop.html).join('').replace('class="tour-stop"', 'class="tour-stop on"')} /></ol>
+  <div class="tour-nav" role="group" aria-label={title ?? 'Tour'}>
+    <button type="button" class="tour-arrow" data-tour-go="-1" aria-disabled="true" aria-label="Previous step"><Icon name="chevronLeft" size={16} /></button>
+    <div class="tour-marks">
+      {stops.map((stop, index) => (
+        <button type="button" class={index === 0 ? 'past' : undefined} aria-current={index === 0 ? 'step' : undefined} data-tour-to={index} data-screen={stop.screen} data-camera={camera(views[index])} aria-label={`Step ${index + 1} of ${stops.length}`}></button>
+      ))}
+    </div>
+    <button type="button" class="tour-arrow" data-tour-go="1" aria-label="Next step"><Icon name="chevronRight" size={16} /></button>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

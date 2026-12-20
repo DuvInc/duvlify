@@ -1,0 +1,26 @@
+---
+/** One thing in the middle, what feeds it on the left, what it gives on the right. */
+import FigureStyles from './FigureStyles.astro';
+import Icon from './Icon.astro';
+
+interface Props { title: string; text?: string; icon?: string; caption?: string }
+const { title, text, icon = 'layers', caption } = Astro.props;
+
+const html = (await Astro.slots.render('default')) ?? '';
+const items = html.split(/(?=<li class="hub-item)/).filter(part => part.startsWith('<li class="hub-item'));
+const side = (name: string) => items.filter(item => item.slice(0, item.indexOf('>')).includes(`data-side="${name}"`)).join('');
+if (!side('in') || !side('out')) throw new Error(`<Hub title="${title}"> needs a <HubItem side="in"> and a <HubItem side="out">`);
+---
+<FigureStyles />
+<figure class="figure">
+  <div class="hub">
+    <ul class="hub-side hub-in"><Fragment set:html={side('in')} /></ul>
+    <div class="figure-card hub-core">
+      <span class="figure-icon" aria-hidden="true"><Icon name={icon} size={20} /></span>
+      <strong>{title}</strong>
+      {text && <p>{text}</p>}
+    </div>
+    <ul class="hub-side hub-out"><Fragment set:html={side('out')} /></ul>
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

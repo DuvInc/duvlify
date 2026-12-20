@@ -17,6 +17,7 @@
  * are free.
  */
 import { site, storageKey } from '../docs.config';
+import { $ } from './dom';
 import { initAgentAccess } from './agent';
 import { initApiReference } from './api-reference';
 import { initCodeBlocks } from './code';
@@ -45,6 +46,12 @@ initAssistantLinks();
 initLightbox();
 initTabs();
 initRichComponents();
+
+/* Their own files, fetched by the pages that have one. The figures are already
+   in their first state, so nothing moves when these arrive. */
+if ($('[data-table]')) void import('./data-table').then(module => module.initDataTables());
+if ($('[data-chart="line"]')) void import('./chart').then(module => module.initCharts());
+if ($('[data-tour], [data-prompt-notes], [data-quiz], [data-decide]')) void import('./figures').then(module => module.initFigures());
 
 document.addEventListener('click', event => {
   const target = event.target as HTMLElement;

@@ -8,7 +8,7 @@
  */
 
 /** Attributes whose values are prose a reader sees, and should be searchable. */
-const PROSE_ATTRIBUTES = /\b(?:title|description|label|caption|hint|name|path|cta)="([^"]*)"/g;
+const PROSE_ATTRIBUTES = /\b(?:title|description|label|caption|hint|name|path|cta|text|when|ask|why|loop|role)=(?:"([^"]*)"|'([^']*)')|(?<=^<Stat\s)\s*value="([^"]*)"/g;
 
 const MAX_SECTION_LENGTH = 4000;
 
@@ -32,7 +32,7 @@ export function toPlainText(source: string): string {
       /* Component tags: keep the prose held in their attributes, drop the tag. */
       .replace(/<[A-Za-z][^>]*?>/g, tag => {
         const values: string[] = [];
-        for (const match of tag.matchAll(PROSE_ATTRIBUTES)) values.push(match[1]);
+        for (const match of tag.matchAll(PROSE_ATTRIBUTES)) values.push(match[1] ?? match[2] ?? match[3]);
         return values.length ? ` ${values.join(' ')} ` : ' ';
       })
       .replace(/<\/[A-Za-z][^>]*>/g, ' ')

@@ -1,0 +1,30 @@
+---
+/**
+ * The right option, found by answering. Each <Answer> leads to another <Ask> or
+ * to an <Outcome>; the path stays on screen and any answer can be changed. With
+ * scripts off, every question and outcome is listed.
+ */
+import FigureStyles from './FigureStyles.astro';
+
+interface Props { title?: string; caption?: string }
+const { title, caption } = Astro.props;
+const html = (await Astro.slots.render('default')) ?? '';
+const titles = new Map<string, string>();
+for (const [, id, name] of html.matchAll(/data-decide-id="([^"]*)"[^>]*>\s*<p class="decide-title"[^>]*>([\s\S]*?)<\/p>/g)) {
+  if (titles.has(id)) throw new Error(`<Decide>: two steps have the id "${id}"`);
+  titles.set(id, name);
+}
+const wrong = [...html.matchAll(/data-decide-to="([^"]*)"/g)].map(found => found[1]).find(to => !titles.has(to));
+if (wrong !== undefined) throw new Error(`<Decide>: an <Answer> leads to "${wrong}", and nothing has that id`);
+if (!html.includes('class="decide-ask')) throw new Error('<Decide> needs at least one <Ask>');
+/* Where an answer leads, for a reader who cannot press it. */
+const steps = html
+  .replace(/(data-decide-to="([^"]*)"[\s\S]*?)<\/button>/g, (_button, open: string, to: string) => `${open}<span class="decide-to">→ ${titles.get(to)}</span></button>`)
+  .replace(/class="(decide-(?:ask|outcome))"/, 'class="$1 on"');
+---
+<FigureStyles />
+<figure class="figure" data-decide>
+  {title && <p class="figure-title">{title}</p>}
+  <div class="decide"><div class="decide-path" data-decide-path></div><Fragment set:html={steps} /></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

@@ -1,0 +1,41 @@
+---
+/**
+ * Who can do what, or which plan has what: a Markdown table whose `Yes` and `No`
+ * cells become marks. Any other cell is a "yes, but", and keeps its words. `yes`
+ * and `no` are the words to look for, for a page in another language. The words
+ * stay in the cells, for a screen reader, a copy and the Markdown twin.
+ */
+import FigureStyles from './FigureStyles.astro';
+import { resolveIcon } from '../lib/icon-svg';
+
+interface Props { caption?: string; yes?: string; no?: string }
+const { caption, yes = 'Yes', no = 'No' } = Astro.props;
+
+const mark = (tone: string, icon: string) => {
+  const svg = resolveIcon(icon, 12)!;
+  const attributes = Object.entries(svg.attributes).map(([name, value]) => ` ${name}="${value}"`).join('');
+  return `<span class="matrix-mark ${tone}" aria-hidden="true"><svg${attributes}>${svg.body}</svg></span>`;
+};
+const marks = { yes: mark('good', 'check'), no: mark('bad', 'x'), part: mark('part', 'minus') };
+
+const html = (await Astro.slots.render('default')) ?? '';
+let found = 0;
+const table = html.replace(/<tr[^>]*>[\s\S]*?<\/tr>/g, row => {
+  let column = 0;
+  return row.replace(/(<td[^>]*>)([\s\S]*?)<\/td>/g, (cell, open, body) => {
+    if (column++ === 0 || !body.trim()) return cell;
+    const word = body.replace(/<[^>]+>/g, '').trim().toLowerCase();
+    const kind = word === yes.toLowerCase() ? 'yes' : word === no.toLowerCase() ? 'no' : 'part';
+    if (kind !== 'part') found += 1;
+    /* A link stays a link, under its mark. */
+    const words = kind === 'part' || body.includes('<a ') ? `<span class="matrix-note">${body}</span>` : `<span class="matrix-word">${body}</span>`;
+    return `${open}<span class="matrix-cell">${marks[kind]}${words}</span></td>`;
+  });
+});
+if (!found) throw new Error(`<Matrix> needs a Markdown table with "${yes}" or "${no}" in its cells`);
+---
+<FigureStyles />
+<figure class="matrix">
+  <Fragment set:html={table} />
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

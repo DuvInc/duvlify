@@ -1,0 +1,6 @@
+---
+/** One number of <Stats>, as it should read, and what it counts. */
+interface Props { value: string }
+const { value } = Astro.props;
+---
+<li><strong>{value}</strong>{' '}<div><slot /></div></li>
