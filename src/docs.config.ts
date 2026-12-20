@@ -773,7 +773,7 @@ export const navigation: NavTab[] = [
       {
         label: 'Writing content',
         icon: 'file',
-        pages: ['guides/authoring', 'guides/api-reference'],
+        pages: ['guides/authoring', 'guides/anatomy-of-a-page', 'guides/api-reference'],
       },
       {
         label: 'Publishing',

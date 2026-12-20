@@ -23,7 +23,7 @@
  * and git is the undo.
  */
 
-import { readdirSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -57,6 +57,28 @@ const PUBLIC = path.join(ROOT, 'public');
 export const MAX_WIDTH = 1600;
 
 /**
+ * The same, for an image a `<Tour>` shows. Its camera comes up to 2.4 times
+ * closer: 664px of stage × 2.4 × 2 device pixels asks for about 3200. At 1600
+ * the text under the zoom was visibly soft.
+ */
+export const MAX_TOUR_WIDTH = 3200;
+
+/** The images written inside a `<Tour>`, as paths under public/. */
+function tourImages(dir = path.join(ROOT, 'content'), found = new Set()) {
+  for (const item of readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, item.name);
+    if (item.isDirectory()) tourImages(full, found);
+    else if (item.name.endsWith('.mdx')) {
+      for (const [tour] of readFileSync(full, 'utf8').matchAll(/<Tour\b[\s\S]*?<\/Tour>/g)) {
+        /* Matched by the end of the path, so a site under a base path works too. */
+        for (const [, src] of tour.matchAll(/!\[[^\]]*\]\((\/[^)\s]+)/g)) found.add(src);
+      }
+    }
+  }
+  return found;
+}
+
+/**
  * Quality for the re-encode.
  *
  * Higher than a photo would need. These are screenshots of user interfaces, so
@@ -86,12 +108,16 @@ function rasterImages(dir = PUBLIC) {
  */
 export async function oversized() {
   const found = [];
+  const tours = [...tourImages()];
   for (const file of rasterImages()) {
+    const url = `/${path.relative(PUBLIC, file).split(path.sep).join('/')}`;
+    const cap = tours.some(src => src.endsWith(url)) ? MAX_TOUR_WIDTH : MAX_WIDTH;
     /* A file sharp cannot read is not this script's problem to report. */
     const meta = await sharp(file).metadata().catch(() => null);
-    if (!meta?.width || meta.width <= MAX_WIDTH) continue;
+    if (!meta?.width || meta.width <= cap) continue;
     found.push({
       file: path.relative(ROOT, file),
+      cap,
       width: meta.width,
       height: meta.height,
       bytes: statSync(file).size,
@@ -138,12 +164,12 @@ async function main() {
   const found = await oversized();
 
   if (!found.length) {
-    console.log(`optimize-images: nothing over ${MAX_WIDTH}px wide.`);
+    console.log(`optimize-images: nothing over ${MAX_WIDTH}px wide (${MAX_TOUR_WIDTH}px in a <Tour>).`);
     return;
   }
 
   if (check) {
-    console.log(`optimize-images: ${found.length} image(s) wider than ${MAX_WIDTH}px:\n`);
+    console.log(`optimize-images: ${found.length} image(s) wider than the page can show:\n`);
     for (const item of found) {
       console.log(`  ${item.width}x${item.height}  ${kb(item.bytes).padStart(7)}  ${item.file}`);
     }
@@ -160,7 +186,7 @@ async function main() {
        dimensions, and changing a file's extension would break every page that
        links to it. */
     const format = path.extname(item.file).toLowerCase() === '.png' ? 'png' : 'webp';
-    const pipeline = sharp(absolute).resize({ width: MAX_WIDTH, withoutEnlargement: true });
+    const pipeline = sharp(absolute).resize({ width: item.cap, withoutEnlargement: true });
     const output = await (format === 'png'
       ? pipeline.png({ compressionLevel: 9 })
       : pipeline.webp({ quality: QUALITY, effort: 6 })

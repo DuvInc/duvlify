@@ -20,6 +20,7 @@
  */
 import type { Element, ElementContent, Root } from 'hast';
 import type { ShikiTransformer } from 'shiki';
+import { codeMarks } from './code-marks';
 
 /** Human labels for the languages that appear in this documentation set. */
 const LANGUAGE_LABELS: Record<string, string> = {
@@ -66,6 +67,14 @@ export const shikiCodeMeta: ShikiTransformer = {
     const raw = (this.options.meta as { __raw?: string } | undefined)?.__raw ?? '';
     const title = raw.match(/title="([^"]+)"/)?.[1] ?? raw.match(/title=([^\s"]+)/)?.[1];
     if (title) node.properties['data-filename'] = title;
+  },
+  line(node, line) {
+    const raw = (this.options.meta as { __raw?: string } | undefined)?.__raw;
+    if (!raw?.includes('{')) return;
+    const { mark, ins, del } = codeMarks(raw, this.source.trimEnd().split('\n').length);
+    if (ins.has(line)) this.addClassToHast(node, 'line-ins');
+    if (del.has(line)) this.addClassToHast(node, 'line-del');
+    if (mark.has(line)) this.addClassToHast(node, 'line-mark');
   },
 };
 

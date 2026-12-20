@@ -1,0 +1,12 @@
+---
+/** Two ways side by side: one <Side tone="bad">, one <Side tone="good">. */
+import FigureStyles from './FigureStyles.astro';
+
+interface Props { caption?: string }
+const { caption } = Astro.props;
+---
+<FigureStyles />
+<figure class="figure">
+  <div class="versus"><slot /></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

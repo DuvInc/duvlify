@@ -305,10 +305,8 @@ p, li, blockquote, figcaption, dd { text-wrap: pretty; }
   gap: 5px;
   margin-top: 6px;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .04em;
+  font-size: 13px;
+  font-weight: 500;
 }
 .page-nav a.next small {
   justify-content: flex-end;
@@ -421,11 +419,9 @@ p, li, blockquote, figcaption, dd { text-wrap: pretty; }
   overscroll-behavior-y: none;
 }
 .search-label {
-  font-weight: 740;
-  font-size: 11px;
+  font-weight: 600;
+  font-size: 12px;
   line-height: 1.35;
-  letter-spacing: .12em;
-  text-transform: uppercase;
   color: var(--muted);
   padding: 0 8px;
   margin: 4px 0 8px;
@@ -449,7 +445,7 @@ p, li, blockquote, figcaption, dd { text-wrap: pretty; }
 /* Matched substrings in a result. The index carries full page text, so a hit is
    often mid-sentence and needs pointing at. */
 .search-content mark {
-  background: color-mix(in oklab, var(--accent) 24%, transparent);
+  background: color-mix(in oklab, var(--accent-strong) 24%, transparent);
   color: inherit;
   border-radius: 3px;
   padding: 0 1px;
@@ -554,7 +550,7 @@ p, li, blockquote, figcaption, dd { text-wrap: pretty; }
   color: var(--text);
 }
 .nav-folder summary:focus-visible {
-  outline: 2px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  outline: 2px solid color-mix(in srgb,var(--accent-strong) 55%,transparent);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -572,8 +568,6 @@ p, li, blockquote, figcaption, dd { text-wrap: pretty; }
   padding: 0 10px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: .04em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .nav-tab-spacer {
@@ -1191,6 +1185,13 @@ body[data-navigation-mode='unified-sidebar'] {
 .mdx-content li+li {
   margin-top: .4em;
 }
+/* An <Icon> sits in its line, in a sentence or in a row of icons, which MDX
+   leaves without a paragraph: reset.css makes every svg a block. */
+.mdx-content > svg,
+.mdx-content p > svg {
+  display: inline-block;
+  vertical-align: -.2em;
+}
 .mdx-content strong {
   font-weight: 600;
 }
@@ -1287,7 +1288,7 @@ body[data-navigation-mode='unified-sidebar'] {
 }
 .mdx-content table[data-row-labels] th:first-child,
 .mdx-content table[data-row-labels] tbody tr:hover td:first-child {
-  background: color-mix(in oklab, var(--table-bg) 96%, var(--text));
+  background: var(--surface-2);
 }
 .mdx-content table[data-row-labels] td:first-child {
   font-weight: 500;
@@ -1442,8 +1443,6 @@ body[data-navigation-mode='unified-sidebar'] {
   color: var(--text);
 }
 .toc h2 {
-  letter-spacing: .1em;
-  text-transform: uppercase;
   margin: 0 0 10px;
   color: var(--muted);
   font-size: 11px;
@@ -1583,12 +1582,12 @@ body[data-navigation-mode='unified-sidebar'] {
 }
 .categorybar a:hover {
   color: var(--text);
-  border-color: var(--accent);
+  border-color: var(--accent-strong);
 }
 .categorybar a.active {
   color: var(--text);
   font-weight: 500;
-  border-color: var(--accent);
+  border-color: var(--accent-strong);
 }
 .article a.inline {
   text-decoration: underline;
@@ -1610,7 +1609,7 @@ body[data-navigation-mode='unified-sidebar'] {
   color: var(--accent-strong);
 }
 .categorybar a svg {
-  color: var(--accent);
+  color: var(--accent-strong);
 }
 .header-secondary {
   display: inline-flex;

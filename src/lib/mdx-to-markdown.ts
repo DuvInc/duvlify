@@ -22,6 +22,7 @@ import remarkMdx from 'remark-mdx';
 import remarkParse from 'remark-parse';
 import remarkStringify from 'remark-stringify';
 import { unified } from 'unified';
+import { codeMarks } from './code-marks.ts';
 
 type JsxElement = MdxJsxFlowElement | MdxJsxTextElement;
 type AnyContent = RootContent | PhrasingContent;
@@ -314,6 +315,162 @@ const colorItem: Handler = node => {
   return [listItem([paragraph([strong(name), ...(value ? [text(': '), code(value)] : [])])])];
 };
 
+/** `**Title**: text` on one line when the text is one paragraph, stacked otherwise. */
+const titledItem = (node: JsxElement, children: AnyContent[]): ListItem => {
+  const title = attribute(node, 'title');
+  const blocks = liftToBlocks(children) as BlockContent[];
+  if (!title) return listItem(blocks);
+  const heading: PhrasingContent = { type: 'strong', children: phrase(title) };
+  const [first, ...others] = blocks;
+  return first?.type === 'paragraph'
+    ? listItem([paragraph([heading, text(': '), ...first.children]), ...others])
+    : listItem([paragraph([heading]), ...blocks]);
+};
+
+const caption = (node: JsxElement): AnyContent[] => {
+  const words = attribute(node, 'caption');
+  return words ? [paragraph([{ type: 'emphasis', children: phrase(words) }])] : [];
+};
+
+/** `<Quote>` → a blockquote, then who said it, linked to the source. */
+const quote: Handler = (node, children) => {
+  const href = attribute(node, 'href');
+  const name: PhrasingContent = { type: 'strong', children: phrase(attribute(node, 'name') ?? '') };
+  const role = attribute(node, 'role');
+  return [
+    { type: 'blockquote', children: [
+      ...(liftToBlocks(children) as BlockContent[]),
+      paragraph([href ? { type: 'link', url: href, children: [name] } : name, ...(role ? [text(', '), ...phrase(role)] : [])]),
+    ] },
+  ];
+};
+
+const isItem = (child: AnyContent): child is ListItem => child.type === 'listItem';
+
+/** `<Pins>` → the image, then its zones as a numbered list, as on the page. */
+const pins: Handler = (node, children) => [
+  ...children.filter(child => !isItem(child)),
+  list(children.filter(isItem), true),
+  ...caption(node),
+];
+
+/** `<Tour>` → each image, then its own steps. The numbers run on from one image to the next. */
+const tour: Handler = (node, children) => {
+  const out: AnyContent[] = attribute(node, 'title') ? [label(attribute(node, 'title')!)] : [];
+  let next = 1;
+  let open: List | undefined;
+  for (const child of children) {
+    if (!isItem(child)) {
+      open = undefined;
+      out.push(child);
+      continue;
+    }
+    if (!open) out.push((open = { ...list([], true), start: next }));
+    open.children.push(child);
+    next += 1;
+  }
+  return [...out, ...caption(node)];
+};
+
+/** `<Flow>` → numbered steps, then its branches as bullets: they are alternatives, not steps. */
+const flow: Handler = (node, children) => [
+  ...(attribute(node, 'title') ? [label(attribute(node, 'title')!)] : []),
+  ...[false, true]
+    .map(branch => children.filter(isItem).filter(item => Boolean((item.data as { branch?: boolean } | undefined)?.branch) === branch))
+    .flatMap((items, branch) => (items.length ? [list(items, !branch)] : [])),
+  ...(attribute(node, 'loop') ? [paragraph([text(`Then back to step 1: ${attribute(node, 'loop')}.`)])] : []),
+  ...caption(node),
+];
+
+const flowBranch: Handler = (node, children) => [
+  { ...listItem([label(`If: ${attribute(node, 'when') ?? ''}`), list(children.filter(isItem), true)]), data: { branch: true } } as ListItem,
+];
+
+/** `<Hub>` → its name, what goes in and what comes out. A wire has no Markdown. */
+const hub: Handler = (node, children) => {
+  const side = (name: string) => children.filter(isItem).filter(item => (item.data as { side?: string } | undefined)?.side === name);
+  const description = attribute(node, 'text');
+  return [
+    paragraph([strong(attribute(node, 'title') ?? ''), ...(description ? [text(': '), ...phrase(description)] : [])]),
+    paragraph([text('In:')]), list(side('in')),
+    paragraph([text('Out:')]), list(side('out')),
+    ...caption(node),
+  ];
+};
+
+/** `<PromptNotes>` → the whole prompt in one fence, ready to use, then its reasons. */
+const promptNotes: Handler = (node, children) => {
+  const parts: string[] = [];
+  const collect = (nodes: unknown[]) => {
+    for (const child of nodes as (JsxElement & { children?: unknown[] })[]) {
+      if (child.name === 'PromptPart') parts.push(attribute(child, 'text') ?? '');
+      else if (Array.isArray(child.children)) collect(child.children);
+    }
+  };
+  collect(node.children);
+  return [
+    ...(attribute(node, 'title') ? [label(attribute(node, 'title')!)] : []),
+    { type: 'code', lang: 'text', value: parts.join('\n') } satisfies Code,
+    list(children.filter(isItem)),
+    ...caption(node),
+  ];
+};
+
+/** The words of a node, without its markup. */
+const words = (node: { value?: string; children?: unknown[] }): string =>
+  node.value ?? (node.children ?? []).map(child => words(child as { value?: string })).join('');
+
+/** Every tag of that name under a node, in order. */
+const tags = (node: { children?: unknown[] }, name: string): JsxElement[] =>
+  ((node.children ?? []) as JsxElement[]).flatMap(child => (child.name === name ? [child] : tags(child, name)));
+
+/** `<Question>` → its options, then the answer: a reader of the twin cannot press one. */
+const question: Handler = (node, children) => {
+  const right = tags(node, 'Option').find(option => isTruthy(attribute(option, 'right')));
+  return [
+    listItem([
+      label(attribute(node, 'ask') ?? ''),
+      list(children.filter(isItem)),
+      paragraph([text(`Answer: ${right ? words(right).trim() : ''}. `), ...phrase(attribute(node, 'why') ?? '')]),
+    ]),
+  ];
+};
+
+/**
+ * `<Decide>` → each question with where each answer leads, then the outcomes.
+ * A tag's children are converted before it is, so every step hands its ids up
+ * on `data`, and the names are resolved here, where all of them are known.
+ */
+type DecideStep = ListItem & { data: { id?: string; title?: string; to?: string; answers?: DecideStep[] } };
+const decide: Handler = (node, children) => {
+  const steps = children.filter(isItem) as DecideStep[];
+  const title = (id?: string) => steps.find(step => step.data.id === id)?.data.title ?? '';
+  return [
+    ...(attribute(node, 'title') ? [label(attribute(node, 'title')!)] : []),
+    ...steps.filter(step => step.data.answers).flatMap(step => [
+      paragraph(phrase(step.data.title ?? '')),
+      list(step.data.answers!.map(answer => listItem([paragraph([text(`${words(answer).trim()}: `), strong(title(answer.data.to))])]))),
+    ]),
+    paragraph([text('Outcomes:')]),
+    list(steps.filter(step => !step.data.answers)),
+    ...caption(node),
+  ];
+};
+
+/** A marked change becomes a `diff` fence: in plain text, a removed line must say so. */
+function diffFence(node: Code): Code {
+  if (!node.meta?.includes('{')) return node;
+  const source = node.value.split('\n');
+  const { ins, del } = codeMarks(node.meta, source.length);
+  if (!ins.size && !del.size) return node;
+  return {
+    ...node,
+    lang: 'diff',
+    meta: node.meta.match(/title="[^"]*"/)?.[0] ?? null,
+    value: source.map((line, i) => `${ins.has(i + 1) ? '+' : del.has(i + 1) ? '-' : ' '} ${line}`.trimEnd()).join('\n'),
+  };
+}
+
 const handlers: Record<string, Handler> = {
   /* API reference */
   Endpoint: node => [paragraph([code(`${attribute(node, 'method') || 'GET'} ${attribute(node, 'path') || ''}`.trim())])],
@@ -363,6 +520,44 @@ const handlers: Record<string, Handler> = {
   Prompt: card,
   Frame: frame,
   Mermaid: mermaid,
+  Pins: pins,
+  Pin: (node, children) => [titledItem(node, children)],
+  Flow: flow,
+  FlowStep: (node, children) => [titledItem(node, children)],
+  FlowBranch: flowBranch,
+  Hub: hub,
+  HubItem: (node, children) => [{ ...titledItem(node, children), data: { side: attribute(node, 'side') } } as ListItem],
+  PromptNotes: promptNotes,
+  PromptPart: (node, children) => [titledItem(node, children)],
+  Quiz: (node, children) => [
+    ...(attribute(node, 'title') ? [label(attribute(node, 'title')!)] : []),
+    list(children.filter(isItem), true),
+    ...caption(node),
+  ],
+  Question: question,
+  Option: (_node, children) => [listItem(liftToBlocks(children) as BlockContent[])],
+  Decide: decide,
+  Ask: (node, children) => [
+    { ...listItem([]), data: { id: attribute(node, 'id'), title: attribute(node, 'title'), answers: children.filter(isItem) } } as DecideStep,
+  ],
+  Answer: (node, children) => [{ ...listItem(liftToBlocks(children) as BlockContent[]), data: { to: attribute(node, 'to') } } as DecideStep],
+  Outcome: (node, children) => [
+    { ...titledItem(node, children), data: { id: attribute(node, 'id'), title: attribute(node, 'title') } } as DecideStep,
+  ],
+  Versus: (node, children) => [...children, ...caption(node)],
+  Side: (node, children) => [label(attribute(node, 'title') ?? ''), ...children],
+  Tour: tour,
+  TourStop: (node, children) => [titledItem(node, children)],
+  Matrix: (node, children) => [...children, ...caption(node)],
+  Chart: (node, children) => [...(attribute(node, 'title') ? [label(attribute(node, 'title')!)] : []), ...children, ...caption(node)],
+  Stats: (node, children) => [list(children.filter(isItem)), ...caption(node)],
+  Stat: (node, children) => {
+    const [first, ...others] = liftToBlocks(children) as BlockContent[];
+    const number = strong(attribute(node, 'value') ?? '');
+    return [first?.type === 'paragraph' ? listItem([paragraph([number, text(': '), ...first.children]), ...others]) : listItem([paragraph([number]), ...(first ? [first, ...others] : [])])];
+  },
+  Quote: quote,
+  DataTable: (node, children) => [...children, ...caption(node)],
   Steps: steps,
   Step: step,
 
@@ -442,6 +637,11 @@ function transformChildren(children: AnyContent[]): AnyContent[] {
       // held only in attributes would be lost, so it becomes the contents.
       const handler = (element.name && handlers[element.name]) || unwrap;
       output.push(...handler(element, inner));
+      continue;
+    }
+
+    if (child.type === 'code') {
+      output.push(diffFence(child));
       continue;
     }
 

@@ -97,3 +97,17 @@ export function cssCustomProperties(value: unknown): string | undefined {
     .filter(Boolean);
   return declarations.length ? declarations.join(';') : undefined;
 }
+
+/**
+ * A plain number for a custom property, clamped into a range.
+ *
+ * `<Pin x y w h>` places a zone in percentages of its image, and the numbers
+ * arrive from MDX like any other prop. Anything that is not a finite number is
+ * undefined, so the component can name the mistake instead of drawing a zone in
+ * the wrong place.
+ */
+export function cssNumber(value: unknown, min: number, max: number): number | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? Math.min(Math.max(parsed, min), max) : undefined;
+}

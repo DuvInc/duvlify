@@ -1,0 +1,27 @@
+---
+/**
+ * The exact words of a person. Bold words are the ones to remember: they are
+ * highlighted. Two quotes sit side by side in <Columns>.
+ */
+import FigureStyles from './FigureStyles.astro';
+
+interface Props {
+  name: string;
+  role?: string;
+  /** Where the words were said. */
+  href?: string;
+  photo?: string;
+}
+const { name, role, href, photo } = Astro.props;
+if (!name) throw new Error('<Quote> needs a name: words without an author are a Markdown blockquote');
+const html = ((await Astro.slots.render('default')) ?? '').trim();
+if (/^(?:<[^>]+>\s*)*(?:["“«„]|&quot;)/.test(html)) throw new Error(`<Quote name="${name}"> draws its own quote mark: remove the one in the text`);
+---
+<FigureStyles />
+<figure class="quote">
+  <blockquote cite={href}><Fragment set:html={html} /></blockquote>
+  <figcaption>
+    {photo && <img src={photo} alt="" width="40" height="40" loading="lazy" decoding="async" />}
+    <span><strong>{href ? <a href={href}>{name}</a> : name}</strong>{role && <span>{role}</span>}</span>
+  </figcaption>
+</figure>

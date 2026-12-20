@@ -1,0 +1,69 @@
+---
+/**
+ * What happens, in order. One component, and the shape follows the content:
+ *
+ *   two to four steps            a row
+ *   five or more                 a column (`direction="column"` asks for it sooner)
+ *   `loop="Every week"`          the last step leads back to the first
+ *   two or three <FlowBranch>    the path splits at the end
+ *
+ * Every shape is a column on a phone. Reach for Mermaid when the figure is
+ * anything else: a merge, a graph.
+ */
+import FigureStyles from './FigureStyles.astro';
+import Icon from './Icon.astro';
+import { cssCount } from '../lib/css-value';
+
+interface Props {
+  title?: string;
+  caption?: string;
+  direction?: 'row' | 'column';
+  /** What makes it start again, written on the way back to the first step. */
+  loop?: string;
+}
+const { title, caption, loop, direction } = Astro.props;
+
+const html = (await Astro.slots.render('default')) ?? '';
+const stages = [...html.matchAll(/<li class="flow-branch[^>]*data-steps="(\d+)"/g)].map(found => Number(found[1]));
+const count = html.match(/<li class="flow-step"/g)?.length ?? 0;
+if (count < 2) throw new Error('<Flow> needs at least two <FlowStep>');
+if (stages.length === 1 || stages.length > 3) throw new Error('<Flow> takes two or three <FlowBranch>, or none');
+if (stages.length && loop) throw new Error('<Flow> either splits or starts again: remove `loop` or the <FlowBranch>');
+if (loop && ![2, 3, 4, 6].includes(count)) throw new Error(`<Flow loop> takes 2, 3, 4 or 6 steps, got ${count}`);
+if (direction === 'row' && count > 4) throw new Error(`<Flow direction="row"> takes at most four steps, got ${count}`);
+
+const shape = stages.length ? 'split'
+  : loop ? (count > 3 ? 'ring' : 'return')
+  : direction ?? (count > 4 ? 'column' : 'row');
+
+/* The rows every branch shares, so the cards of one stage start together. */
+const branches = cssCount(stages.length, 1, 3);
+const rows = cssCount(Math.max(1, ...stages), 1, 12) + 1;
+const columns = shape === 'column' ? 1 : cssCount(shape === 'ring' ? count / 2 : count, 1, 4);
+
+/** Where the arrow that leaves each step goes. A ring runs along the top, then back along the bottom. */
+const wire = (i: number) => {
+  const last = i === count - 1;
+  if (shape === 'ring') return last ? 'up' : i === columns - 1 ? 'down' : i < columns ? 'right' : 'left';
+  if (last) return shape === 'return' ? 'back' : undefined;
+  return shape === 'column' ? 'next' : 'right';
+};
+const place = (i: number) => (shape === 'ring' ? ` style="--column:${i < columns ? i + 1 : count - i};--row:${i < columns ? 1 : 3}"` : '');
+let index = 0;
+const steps = shape === 'split' ? html : html.replace(/<li class="flow-step"/g, tag => {
+  const to = wire(index);
+  return `${tag}${to ? ` data-wire="${to}"` : ''}${place(index++)}`;
+});
+---
+<FigureStyles />
+<figure class="figure">
+  {title && <p class="figure-title">{title}</p>}
+  <ol
+    class:list={[shape !== 'split' && 'flow-line', `flow-${shape}`]}
+    style={shape === 'split' ? `--branches:${branches};--rows:${rows}` : `--columns:${columns}`}
+  >
+    <Fragment set:html={steps} />
+    {loop && <li class="flow-turn"><span><Icon name="refresh-cw" size={15} />{loop}</span></li>}
+  </ol>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

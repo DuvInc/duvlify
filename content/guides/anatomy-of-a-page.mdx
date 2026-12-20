@@ -1,0 +1,101 @@
+---
+title: Anatomy of a page
+description: What a reader sees on a page, where each part comes from, what the build makes of one MDX file, and how to have an agent write the next one.
+icon: scan
+---
+
+You write one MDX file. The build adds everything around it. This page shows
+what comes from where, so you know which file to open when something needs to
+change.
+
+## What the reader sees
+
+<Pins caption="The Authoring page of this site, on a laptop.">
+  ![A documentation page with its category tabs, sidebar, article and table of contents](/screenshots/page-anatomy.webp)
+  <Pin title="Categories" x={1.8} y={13.2} w={47.5} h={6}>One per tab in `docs.config.ts`.</Pin>
+  <Pin title="Sidebar" x={1.8} y={24.4} w={19} h={52.5}>The groups of the open tab, in the order you list them.</Pin>
+  <Pin title="Search" x={36.4} y={5.9} w={23.9} h={5.9}>Every published page, by section.</Pin>
+  <Pin title="Article" x={23.7} y={26} w={56} h={73}>Your file. The title and the line under it are its frontmatter.</Pin>
+  <Pin title="Page actions" x={81.6} y={25.2} w={16.6} h={6.8}>Copies the page as Markdown, or opens it in an assistant.</Pin>
+  <Pin title="On this page" x={81.6} y={34.5} w={16.6} h={48.5}>The headings of the article.</Pin>
+</Pins>
+
+## One file in, five outputs
+
+<Hub title="The build" text="Joins the two files" icon="layers">
+  <HubItem side="in" title="page.mdx" icon="file">What the page says.</HubItem>
+  <HubItem side="in" title="docs.config.ts" icon="settings">Where the page sits.</HubItem>
+  <HubItem side="out" title="HTML" icon="globe">For readers and search engines.</HubItem>
+  <HubItem side="out" title="Markdown" icon="bot">The same page at `/page.md`.</HubItem>
+  <HubItem side="out" title="Search index" icon="search">Fetched on the first search.</HubItem>
+  <HubItem side="out" title="llms.txt" icon="list">The map an agent reads first.</HubItem>
+  <HubItem side="out" title="Share card" icon="image">A 1200×630 image.</HubItem>
+</Hub>
+
+## Add a page
+
+Create the file, then list its id in a navigation group:
+
+```ts title="src/docs.config.ts" ins={5} del={4}
+{
+  label: 'Publishing',
+  icon: 'folder',
+  pages: ['guides/deployment'],
+  pages: ['guides/deployment', 'guides/refunds'],
+},
+```
+
+The build then takes one of three paths:
+
+<Flow>
+  <FlowStep title="npm run build" icon="terminal">Reads every file in `content/`.</FlowStep>
+  <FlowBranch when="Listed in a group" tone="good">
+    <FlowStep title="The page ships">It gets its URL, its Markdown and its place in search.</FlowStep>
+  </FlowBranch>
+  <FlowBranch when="Listed nowhere" tone="bad">
+    <FlowStep title="The build stops">The error names every page with no group.</FlowStep>
+  </FlowBranch>
+  <FlowBranch when="draft: true">
+    <FlowStep title="The page waits">It stays in the repository, out of every output.</FlowStep>
+  </FlowBranch>
+</Flow>
+
+## Have an agent write it
+
+<PromptNotes title="A prompt for a first draft">
+  <PromptPart title="One page, one reader" text="Write content/guides/refunds.mdx for a support agent who handles a refund for the first time.">A named reader settles what to explain and what to skip.</PromptPart>
+  <PromptPart title="A source" text="Use only what src/billing/refunds.ts does. If the code does not answer a question, list the question at the end.">Without one, a model fills the gaps with plausible rules.</PromptPart>
+  <PromptPart title="The vocabulary" text="Read content/reference/components.mdx first, and use a component only where a sentence is not enough.">Otherwise it invents tags, and the build refuses them.</PromptPart>
+  <PromptPart title="A check it can run" text="List the page in src/docs.config.ts, then run npm test until it passes.">The agent finds its own broken link before you do.</PromptPart>
+</PromptNotes>
+
+For a page that already exists, ask for the difference instead:
+
+<Prompt title="Update a page" description="Run it after a change to the product.">
+  Compare `content/guides/refunds.mdx` with the code it describes. Fix each
+  statement that is no longer true, and leave every other sentence as it is.
+</Prompt>
+
+## What an agent saves
+
+The Markdown copy drops the interface around the article. Sizes of this site's
+own pages, uncompressed:
+
+<DataTable download="page-sizes" caption="Measured on the build of December 20, 2026.">
+
+| Page | HTML | Markdown | HTML / Markdown |
+| --- | --- | --- | --- |
+| Getting started | 98.2 KB | 7.0 KB | 14.0× |
+| Why Duvlify | 95.0 KB | 13.3 KB | 7.1× |
+| Authoring pages | 94.5 KB | 8.2 KB | 11.5× |
+| API reference | 105.0 KB | 9.8 KB | 10.8× |
+| Deploying | 127.1 KB | 29.8 KB | 4.3× |
+| Configuration | 136.3 KB | 30.5 KB | 4.5× |
+| Retrieval | 97.8 KB | 18.8 KB | 5.2× |
+
+</DataTable>
+
+## Next
+
+- [Components](/reference/components): the full vocabulary, live.
+- [Frontmatter](/reference/frontmatter): every field a page can set.

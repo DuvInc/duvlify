@@ -8,8 +8,9 @@ import { markdownUrl } from '../lib/markdown-url';
 
 export function initCopyButtons() {
   on('[data-copy-prompt]', 'click', async button => {
-    const body = $('[data-prompt-content]', button.closest('.prompt') ?? document);
-    await copyText(((body as HTMLElement | null)?.innerText || '').trim());
+    /* An annotated prompt holds one per part, in order. */
+    const parts = $$('[data-prompt-content]', button.closest('[data-prompt]') ?? document);
+    await copyText(parts.map(part => part.innerText.trim()).join('\n'));
     confirmCopy(button);
   });
 
@@ -100,7 +101,11 @@ export function initLightbox() {
   const image = $<HTMLImageElement>('[data-lightbox-image]');
   if (!lightbox || !image) return;
 
-  $$<HTMLImageElement>('.frame-content > img, .mdx-content p > img, .mdx-content picture > img').forEach(source =>
+  $$<HTMLImageElement>('.frame-content > img, .mdx-content p > img, .mdx-content picture > img').forEach(source => {
+    /* A click on a numbered zone would seem to ask about that zone, and get the
+       whole image instead. Pointing at it is the only gesture there, and the
+       arrows are the only one in a tour. */
+    if (source.closest('.pins, .tour-stage')) return;
     source.addEventListener('click', () => {
       /* The original, never the narrow copy a phone loaded from `srcset`: the
          lightbox exists to read the screenshot at full size. A <picture>
@@ -108,8 +113,8 @@ export function initLightbox() {
       image.src = source.srcset ? source.src : source.currentSrc || source.src;
       image.alt = source.alt;
       lightbox.showModal();
-    }),
-  );
+    });
+  });
 
   lightbox.addEventListener('click', event => {
     if (event.target === lightbox || event.target === image) lightbox.close();

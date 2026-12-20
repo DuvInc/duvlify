@@ -1,0 +1,9 @@
+---
+/** One question of a <Decide>, holding its <Answer> tags. */
+interface Props { id: string; title: string }
+const { id, title } = Astro.props;
+---
+<div class="decide-ask" data-decide-id={id}>
+  <p class="decide-title">{title}</p>
+  <div class="decide-answers"><slot /></div>
+</div>

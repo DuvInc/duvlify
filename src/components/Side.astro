@@ -1,0 +1,11 @@
+---
+/** One side of a <Versus>: a title, then a Markdown list. */
+import Icon from './Icon.astro';
+
+interface Props { title: string; tone: 'good' | 'bad' }
+const { title, tone } = Astro.props;
+---
+<div class:list={['versus-side', tone]}>
+  <p class="versus-title"><span class="versus-mark" aria-hidden="true"><Icon name={tone === 'good' ? 'check' : 'x'} size={12} /></span>{title}</p>
+  <slot />
+</div>

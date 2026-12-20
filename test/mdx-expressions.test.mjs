@@ -20,3 +20,10 @@ test('the twin keeps the text an author wrote as a string expression', () => {
   assert.equal(md.replace(/\\(.)/g, '$1').includes('https://<name>.example.com'), true, md);
   assert.doesNotMatch(md, /hidden/);
 });
+
+test('the twin of a quiz and of a number says what the page says', () => {
+  const quiz = mdxToMarkdown('<Quiz>\n<Question ask="Which?" why="It is.">\n<Option right={false}>A</Option>\n<Option right>B</Option>\n</Question>\n</Quiz>');
+  assert.match(quiz, /Answer: B\. It is\./);
+  const stat = mdxToMarkdown('<Stats>\n<Stat value="47">\n\n- one thing\n\n</Stat>\n</Stats>');
+  assert.match(stat, /\*\*47\*\*[\s\S]*one thing/);
+});

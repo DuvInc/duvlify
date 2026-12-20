@@ -87,7 +87,8 @@ but the reliable protection is knowing the folder is not yours to rebuild.
 ## Features
 
 **Authoring.** Markdown and MDX with a component set: callouts, cards, steps,
-tabs, accordions, code groups, parameter fields, Mermaid diagrams, file trees.
+tabs, accordions, code groups, parameter fields, Mermaid diagrams, file trees,
+charts, quotes, quizzes, guided tours of a screen.
 Frontmatter is schema-checked; a bad edit fails the build with the file named.
 
 **Navigation from one file.** Tabs, groups and page order live in

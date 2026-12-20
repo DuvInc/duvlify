@@ -1,0 +1,6 @@
+---
+/** One answer to an <Ask>: `to` is the id of the next <Ask>, or of an <Outcome>. */
+interface Props { to: string }
+const { to } = Astro.props;
+---
+<button type="button" class="quiz-option" data-decide-to={to}><span class="quiz-mark" aria-hidden="true"></span><span class="quiz-label"><slot /></span></button>

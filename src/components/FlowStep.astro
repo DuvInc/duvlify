@@ -1,0 +1,15 @@
+---
+/** One step of a <Flow>. Its mark is its icon, or its number when the steps do not split. */
+import Icon from './Icon.astro';
+
+interface Props { title: string; icon?: string }
+const { title, icon } = Astro.props;
+---
+<li class="flow-step">
+  <div class="figure-card flow-card">
+    {icon
+      ? <span class="figure-icon" aria-hidden="true"><Icon name={icon} size={16} /></span>
+      : <span class="flow-number" aria-hidden="true"></span>}
+    <div class="figure-text"><strong>{title}</strong><slot /></div>
+  </div>
+</li>

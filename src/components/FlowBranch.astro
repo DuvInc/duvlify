@@ -1,0 +1,12 @@
+---
+/** One way a <Flow> can end: the condition on its wire, then its own steps. */
+interface Props { when: string; tone?: 'good' | 'bad' }
+const { when, tone } = Astro.props;
+const html = (await Astro.slots.render('default')) ?? '';
+const steps = html.match(/<li class="flow-step"/g)?.length ?? 0;
+if (!steps) throw new Error(`<FlowBranch when="${when}"> needs at least one <FlowStep>`);
+---
+<li class="flow-branch" data-steps={steps}>
+  <p class:list={['flow-when', tone]}>{when}</p>
+  <ol class="flow-steps"><Fragment set:html={html} /></ol>
+</li>

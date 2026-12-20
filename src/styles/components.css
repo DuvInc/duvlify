@@ -180,10 +180,8 @@
 .cta-text > :last-child { margin-bottom: 0 }
 .cta-eyebrow {
   margin: 0 0 6px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
   /* On a filled block the eyebrow is the one element allowed to recede, and it
      cannot use a theme colour there — see the note on `.cta-filled` below. */
   color: var(--accent-strong);
@@ -745,6 +743,16 @@ a.tile { cursor: pointer }
    below — concentric with the outer block, inset by its 2px padding. */
 .code-block-body { border-radius: calc(var(--r-lg) - 2px); background: var(--code-body); overflow: hidden }
 .code-block pre { margin: 0; padding: 14px 16px; overflow: auto }
+/* Lines the fence's info string points at (src/lib/code-marks.ts). The sign in
+   the margin is drawn, never text, so selecting the code leaves it behind. */
+.astro-code code:has(.line-mark, .line-ins, .line-del) { display: block; width: max-content; min-width: 100% }
+.astro-code .line:is(.line-mark, .line-ins, .line-del) { position: relative; display: inline-block; width: calc(100% + 32px); margin-inline: -16px; padding-inline: 16px }
+.astro-code .line-mark { background: var(--c-sunken-strong); box-shadow: inset 2px 0 var(--accent-strong) }
+.astro-code .line-ins { background: var(--tone-good-bg) }
+.astro-code .line-del { background: var(--tone-bad-bg) }
+.astro-code .line-ins::before, .astro-code .line-del::before { position: absolute; left: 4px }
+.astro-code .line-ins::before { content: "+"; color: var(--tone-good-fg) }
+.astro-code .line-del::before { content: "-"; color: var(--tone-bad-fg) }
 .code-block pre:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -3px }
 
 /* Fenced Markdown gets the same surface without the filename header. */
@@ -1044,40 +1052,39 @@ details[open] > summary .disclosure-caret { transform: rotate(90deg) }
 
 /* ── Prompt ──────────────────────────────────────────────────────────────── */
 
-/* Top-aligned, not centred. The mark and the actions belong beside the prompt's
-   *first* line: centring them drifted further from the title the longer the
-   prompt got — a title, a description and three lines of instruction put the
-   mark level with the middle of the body, which reads as a mistake. */
+/* Drawn as the message box the prompt is pasted into: the words first, at the
+   size of the page's own text, and the copy button where Send would be. The
+   title is a label above them, not a heading, so it never outweighs them. */
 .prompt {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
   margin: 1.25rem 0;
-  padding: 14px 16px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-md);
-  background: var(--c-sunken);
-}
-/* Optical alignment with the cap height of the first line, not its box. */
-.prompt-mark { flex: none; display: grid; margin-top: 2px; color: var(--accent-strong) }
-.prompt-body { flex: 1; min-width: 0 }
-.prompt-body > strong { display: block; margin-bottom: 2px; font-size: 14px; font-weight: 600; color: var(--c-title) }
-.prompt-body > p { margin: 0 0 6px; font-size: 14px; color: var(--c-mute) }
-.prompt-cursor { flex: none; padding: 8px 2px; color: var(--accent-strong); font-size: 13px; font-weight: 600; text-decoration: none }
-.prompt-body [data-prompt-content] { font-size: 14px; line-height: 1.5; color: var(--c-body) }
-.prompt > button {
-  flex: none;
-  padding: 7px 12px;
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-sm);
+  padding: 16px 16px 12px 18px;
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-lg);
   background: var(--surface);
-  color: var(--c-title);
+}
+.prompt-title { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--c-mute) }
+.prompt-title svg { flex: none; color: var(--accent-strong) }
+.prompt-content { font-size: 16px; line-height: 1.6; color: var(--c-title) }
+.prompt-content > :first-child { margin-top: 0 }
+.prompt-content > :last-child { margin-bottom: 0 }
+.prompt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 14px; margin-top: 14px }
+.prompt-foot > p { flex: 1 1 200px; min-width: 0; margin: 0; font-size: 13px; line-height: 1.45; color: var(--c-mute) }
+.prompt-copy {
+  flex: none;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--header-primary-bg);
+  color: var(--header-primary-fg);
   font-size: 13px;
   font-weight: 500;
-  white-space: nowrap;
   cursor: pointer;
 }
-.prompt > button:hover { border-color: var(--accent-strong); color: var(--accent-strong) }
+.prompt-copy:hover { opacity: .88 }
+/* The confirmation keeps the button's own pair: the accent the other copy
+   buttons confirm with is this one's background. */
+.prompt-copy .copy-swap-done,
+.prompt-copy.copied { color: var(--header-primary-fg) }
 
 /* ── Tooltip ─────────────────────────────────────────────────────────────── */
 
@@ -1140,11 +1147,11 @@ details[open] > summary .disclosure-caret { transform: rotate(90deg) }
 .tree-folder > summary { cursor: pointer }
 .tree-folder-static > .tree-row { cursor: default }
 .tree-row.highlight, .tree-folder.highlight > .tree-row {
-  background: color-mix(in srgb, var(--tree-highlight, var(--accent)) 15%, transparent);
+  background: color-mix(in srgb, var(--tree-highlight, var(--accent-strong)) 15%, transparent);
   color: var(--c-title);
 }
 .tree-folder.highlight .tree-branch .tree-row {
-  color: color-mix(in srgb, var(--tree-highlight, var(--accent)) 65%, var(--c-title));
+  color: color-mix(in srgb, var(--tree-highlight, var(--accent-strong)) 65%, var(--c-title));
 }
 .file-tree [role="treeitem"]:focus-visible > .tree-row,
 .file-tree .tree-row[role="treeitem"]:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px }
@@ -1193,7 +1200,7 @@ details[open] > summary .disclosure-caret { transform: rotate(90deg) }
   display: inline-flex;
   padding: 4px 8px;
   border-radius: var(--r-sm);
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: color-mix(in srgb, var(--accent-strong) 12%, transparent);
   color: var(--accent-strong);
   font-size: 14px;
   font-weight: 500;
@@ -1219,7 +1226,7 @@ details[open] > summary .disclosure-caret { transform: rotate(90deg) }
   min-height: calc(1lh + 4px);
   padding: 2px 8px;
   border-radius: var(--r-xs);
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  background: color-mix(in srgb, var(--accent-strong) 16%, transparent);
   color: var(--accent-strong);
   font-size: 12px;
   font-weight: 600;
@@ -1411,14 +1418,8 @@ details[open] > summary .disclosure-caret { transform: rotate(90deg) }
 }
 
 @media (max-width: 760px) {
+  .prompt-foot > p { flex-basis: 100% }
   .card-grid, .columns { grid-template-columns: 1fr }
-  /* Wrapping alone did nothing: `.prompt-body` has `min-width: 0`, so it kept
-     shrinking — to 153px of the 335px available on a phone — instead of pushing
-     the actions onto their own line. Claiming the row beside the mark is what
-     actually makes them wrap. */
-  .prompt { flex-wrap: wrap }
-  .prompt-body { flex-basis: calc(100% - 30px) }
-  .prompt > button, .prompt-cursor { margin-left: auto }
   .color-table-row { grid-template-columns: 1fr }
   .diagram-dialog { inset: 8px; border-radius: var(--r-md) }
 

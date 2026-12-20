@@ -1,0 +1,7 @@
+---
+/** One part of a <PromptNotes>: `text` is the prompt, the children say why. */
+interface Props { text: string; title: string }
+const { text, title } = Astro.props;
+---
+<p class="prompt-part-text" data-prompt-content><span>{text}</span></p>
+<div class="prompt-part-why"><strong>{title}</strong><slot /></div>

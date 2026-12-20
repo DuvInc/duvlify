@@ -2,7 +2,7 @@
 title: "Code and diagrams"
 description: "Fenced code blocks get syntax highlighting, a filename header and a copy button. Mermaid fences render real diagrams that follow the reader's colour mode."
 canonical: "https://duvlify.dev/reference/code-and-diagrams"
-updated: "2026-12-04"
+updated: "2026-12-20"
 ---
 
 # Code and diagrams
@@ -28,6 +28,33 @@ export const client = createClient({ token: process.env.API_TOKEN });
 
 `title="…"` sets the filename in the header. Without it, the build uses the
 language name.
+
+### Point at lines
+
+Put the line numbers after the title. `{2}` or `{2,5-7}` marks lines,
+`ins={…}` and `del={…}` show a change:
+
+````mdx
+```ts title="src/client.ts" {1} ins={4} del={3}
+export const client = createClient({
+  token: process.env.API_TOKEN,
+  timeout: 5_000,
+  timeout: 30_000,
+});
+```
+````
+
+```diff title="src/client.ts"
+  export const client = createClient({
+    token: process.env.API_TOKEN,
+-   timeout: 5_000,
++   timeout: 30_000,
+  });
+```
+
+The copy button leaves the removed lines out. In the Markdown copy of the page,
+a change becomes a `diff` fence. A line number past the end of the block fails
+the build.
 
 > **Warning: CodeBlock is not the same thing**
 >
@@ -206,6 +233,9 @@ quality chosen for small text rather than for photographs. It is idempotent, and
 `npm run images:check` reports without writing. The test suite runs the same
 check, so an oversized screenshot fails the build rather than quietly costing
 bandwidth.
+
+An image in a [`<Tour>`](/reference/components#a-guided-tour) is the exception:
+its camera comes close, so the cap there is 3200px.
 
 > **Note: Resize, don't compress harder**
 >

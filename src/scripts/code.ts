@@ -19,10 +19,25 @@ export function makeCopyButton() {
   return node instanceof HTMLButtonElement ? node : null;
 }
 
+/**
+ * The code a reader wants on their clipboard: what the block shows, minus the
+ * lines it shows as removed. Pasting a change should give its result.
+ */
+function codeText(scope: ParentNode) {
+  const code = $('code', scope);
+  if (!code?.querySelector('.line-del')) return code?.textContent || '';
+  const copy = code.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('.line-del').forEach(line => {
+    if (line.nextSibling?.nodeType === Node.TEXT_NODE) line.nextSibling.remove();
+    line.remove();
+  });
+  return copy.textContent || '';
+}
+
 /** Wires a copy button to whatever `<code>` lives inside `scope`. */
 export function wireCopy(button: HTMLButtonElement, scope: () => Element | null | undefined) {
   button.addEventListener('click', async () => {
-    await copyText($('code', scope() ?? document)?.textContent || '');
+    await copyText(codeText(scope() ?? document));
     confirmCopy(button);
   });
 }
