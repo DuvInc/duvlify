@@ -50,7 +50,7 @@ const relative = file => path.relative(ROOT, file);
 
 test('the gallery renders image-only Markdown frames with and without captions', { skip: !existsSync(htmlPath) }, () => {
   const html = readFileSync(htmlPath, 'utf8');
-  const frames = [...html.matchAll(/<div class="frame-content"><p data-image-only(?:="[^"]*")?><img[^>]*src="[^"]*\/(frame-demo|frame-dashboard)\.svg"[^>]*><\/p><\/div>\s*(<figcaption[^>]*>)?/g)];
+  const frames = [...html.matchAll(/<div class="frame-content"><p data-image-only(?:="[^"]*")?><img[^>]*src="[^"]*\/(frame-demo|frame-dashboard)\.svg(?:\?v=\w+)?"[^>]*><\/p><\/div>\s*(<figcaption[^>]*>)?/g)];
   assert.deepEqual(frames.map(frame => [frame[1], Boolean(frame[2])]), [
     ['frame-demo', true],
     ['frame-dashboard', false],
@@ -732,7 +732,8 @@ describe('source guards', () => {
     const checked = new Map();
     const wrong = [];
     for (const page of pages) {
-      const html = readFileSync(page, 'utf8');
+      /* Without its fingerprint, a URL is the file's path again. */
+      const html = readFileSync(page, 'utf8').replace(/\?v=[0-9a-f]{8}(?=[\s",])/g, '');
       const pattern = /<img\b[^>]*?src="([^"]+\.(?:png|webp))"[^>]*?width="(\d+)"[^>]*?height="(\d+)"/gi;
       /* A recording names its file on the element or on its first <source>. */
       const videos = [

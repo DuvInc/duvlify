@@ -43,8 +43,10 @@
 # them was revalidated on every view.
 #
 # None of these names is content-addressed: replacing a screenshot keeps its
-# name. So a day of freshness and a week of grace, never `immutable`, which
-# keeps a replaced image from staying wrong for long. SVG here is the favicon,
+# name. A page asks for it with its fingerprint (`?v=`, image-fingerprints.ts),
+# so a reader sees the new one at once. A rule cannot see a query, and the bare
+# name is still what a share card or a shared link uses, so: a day of freshness
+# and a week of grace, never `immutable`. SVG here is the favicon,
 # diagrams and icons, which change on a framework upgrade at most.
 #
 # These come before every more specific rule on purpose. Rules are applied in

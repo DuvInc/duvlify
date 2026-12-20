@@ -33,6 +33,7 @@ updated: "2026-12-20"
 - `<Prompt>` has one button, Copy. An `actions` left on one is ignored.
 - `<DataTable>` sorts a table and exports it as CSV.
   See [Sort and export](/reference/components#sort-and-export).
+- A replaced image shows at once, even under the same file name.
 - See them together in [Anatomy of a page](/guides/anatomy-of-a-page).
 
 ## December 4, 2026: Agents search better, and the bars stop flickering
