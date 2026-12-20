@@ -8,6 +8,7 @@ import { createRedirectResolver } from './worker/redirects';
 import { assertRedirectTargets } from './scripts/check-redirects.mjs';
 import { rehypeCodeChrome, shikiCodeMeta } from './src/lib/rehype-code-chrome';
 import { rehypeImages } from './src/lib/rehype-images';
+import { imageFingerprints } from './src/lib/image-fingerprints';
 import { imageVariants } from './src/lib/image-variants';
 import { lowPriorityScripts } from './src/lib/script-priority';
 import { rehypeInlineLinks } from './src/lib/rehype-inline-links';
@@ -160,6 +161,7 @@ const config = defineConfig({
     warnOnPlaceholderOrigin(),
     { name: 'redirect-targets', hooks: { 'astro:build:done': ({ dir }) => assertRedirectTargets(redirects, dir) } },
     imageVariants({ basePath }),
+    imageFingerprints({ basePath }),
     lowPriorityScripts(),
     routeHeaders(),
   ],

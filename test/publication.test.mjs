@@ -299,10 +299,10 @@ describe('agent discovery surfaces', () => {
     if (!image) return; // the homepage screenshot is this site's own content
 
     const srcset = image.match(/srcset="([^"]+)"/)?.[1] ?? '';
-    assert.match(srcset, /\.800w\.webp 800w, \S+duvlify\.webp \d+w$/);
+    assert.match(srcset, /\.800w\.webp(\?v=\w+)? 800w, \S+duvlify\.webp(\?v=\w+)? \d+w$/);
     assert.match(image, /sizes="/, 'srcset without sizes makes the browser assume 100vw everywhere');
 
-    const copy = srcset.split(' ')[0].replace(BASE_PATH, '');
+    const copy = srcset.split(/[ ?]/)[0].replace(BASE_PATH, '');
     assert.ok(existsSync(path.join(DIST, copy)), `${copy} is referenced but was not generated`);
   });
 
@@ -386,7 +386,7 @@ describe('the build is internally consistent', () => {
     ).id;
     const page = readFileSync(html(id), 'utf8');
 
-    const referenced = [...page.matchAll(/(?:src|href)="(\/[^"]+\.(?:css|js|woff2?|svg|png))"/g)]
+    const referenced = [...page.matchAll(/(?:src|href)="(\/[^"]+\.(?:css|js|woff2?|svg|png))(?:\?v=\w+)?"/g)]
       .map(match => match[1])
       .filter((value, index, all) => all.indexOf(value) === index);
 
