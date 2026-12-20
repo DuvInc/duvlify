@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cellNumber, columnNumbers } from '../src/lib/column-numbers.ts';
-import { chartData, chartTop, spreadLabels } from '../src/lib/chart.ts';
+import { chartData, chartTop, lineHues, spreadLabels } from '../src/lib/chart.ts';
 
 const table = (...rows) => `<table>${rows.map((row, i) => `<tr>${row.map(cell => (i ? `<td>${cell}</td>` : `<th style="x">${cell}</th>`)).join('')}</tr>`).join('')}</table>`;
 
@@ -38,4 +38,12 @@ test('the scale ends on a round number, and labels never touch or leave the plot
     const placed = spreadLabels(heights, 11).sort((a, b) => a - b);
     placed.forEach((at, i) => assert.ok(at <= 100 && at >= 0 && (!i || at - placed[i - 1] >= 10.99), `${heights} → ${placed}`));
   }
+});
+
+test('the lines of a chart stay apart from the accent of the site', () => {
+  assert.deepEqual(lineHues('#000000'), ['orange', 'purple', 'green']);
+  assert.deepEqual(lineHues('var(--brand)'), ['orange', 'purple', 'green']);
+  assert.deepEqual(lineHues('#BF4322'), ['blue', 'green', 'purple']);
+  assert.equal(lineHues('#0E5A3A').includes('green'), false);
+  assert.equal(lineHues('#0f62fe').includes('blue'), false);
 });

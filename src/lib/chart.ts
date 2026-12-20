@@ -53,6 +53,30 @@ export function chartData(html: string, type: ChartType, locale = 'en'): ChartDa
   return { names: body.map(row => row[0]), series, before, after };
 }
 
+const HUES = { orange: 21, purple: 271, green: 142, blue: 221 } as const;
+export type LineHue = keyof typeof HUES;
+
+/**
+ * The colours of the second, third and fourth lines. The first wears the
+ * site's accent, so the others are the hues farthest from it: next to a red
+ * accent, an orange line reads as the same line. A grey accent has no hue.
+ */
+export function lineHues(accent: string): LineHue[] {
+  const parts = accent.match(/^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i)?.slice(1).map(part => Number.parseInt(part, 16));
+  const names = Object.keys(HUES) as LineHue[];
+  if (!parts) return names.slice(0, 3);
+  const [r, g, b] = parts;
+  const most = Math.max(r, g, b);
+  const spread = most - Math.min(r, g, b);
+  if (spread < 24) return names.slice(0, 3);
+  const turn = most === r ? (g - b) / spread : most === g ? 2 + (b - r) / spread : 4 + (r - g) / spread;
+  const away = (name: LineHue) => {
+    const gap = Math.abs(HUES[name] - ((turn * 60 + 360) % 360));
+    return Math.min(gap, 360 - gap);
+  };
+  return names.sort((one, other) => away(other) - away(one)).slice(0, 3);
+}
+
 /** The top of the scale: the first round number at or above the highest value. */
 export function chartTop(highest: number): number {
   const unit = 10 ** Math.floor(Math.log10(highest));

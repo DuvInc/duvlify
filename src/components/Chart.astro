@@ -9,8 +9,8 @@
  */
 import FigureStyles from './FigureStyles.astro';
 import Icon from './Icon.astro';
-import { seo } from '../docs.config';
-import { chartData, chartTop, spreadLabels, type ChartType } from '../lib/chart';
+import { seo, theme } from '../docs.config';
+import { chartData, chartTop, lineHues, spreadLabels, type ChartType } from '../lib/chart';
 
 interface Props {
   type?: ChartType;
@@ -27,7 +27,8 @@ const html = (await Astro.slots.render('default')) ?? '';
 const { names, series, before, after } = chartData(html, type, seo.language);
 const marks = type === 'line' ? series.map(({ name }) => name) : names;
 if (pick && !marks.includes(pick)) throw new Error(`<Chart pick="${pick}"> is in no ${type === 'line' ? 'column' : 'row'} of its table`);
-const tone = (name: string, index: number) => (pick ? (name === pick ? 'picked' : 'rest') : `mark-${index + 1}`);
+const hues = lineHues(theme.accent.strong);
+const tone = (name: string, index: number) => (pick ? (name === pick ? 'picked' : 'rest') : type === 'line' && index ? `hue-${hues[index - 1]}` : `mark-${index + 1}`);
 
 const [{ cells, values }] = series;
 const highest = Math.max(...series.flatMap(line => line.values));
