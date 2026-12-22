@@ -1452,3 +1452,10 @@ test('styles read the mode-aware accent, except on a screenshot', () => {
   }
   assert.deepEqual(wrong, [], 'use var(--accent-strong)');
 });
+
+test('a figure takes its text sizes from the scale at the top of figures.css', () => {
+  const css = readFileSync(new URL('../src/styles/figures.css', import.meta.url), 'utf8');
+  /* A pin's digits shrink with the screenshot they sit on. */
+  const typed = [...css.matchAll(/[;{\s]font-size:\s*([^;}]+)/g)].map(([, size]) => size.trim()).filter(size => !size.startsWith('var(--f-') && !size.includes('cqw'));
+  assert.deepEqual(typed, []);
+});

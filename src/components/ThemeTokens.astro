@@ -67,6 +67,11 @@ function bannerDarkTone(strongDark: string, base: string): { bg: string; fg: str
  */
 const bannerDark = bannerDarkTone(accent.strongDark, accent.base);
 
+/* A quote marks its key words with a light tint of the accent. A tint of black
+   or grey looks switched off, so a site without a hue gets a highlighter. */
+const shades = [1, 3, 5].map((i) => parseInt(accent.strong.slice(i, i + 2), 16));
+const marker = Math.max(...shades) - Math.min(...shades) < 24 ? 'rgb(237 181 74 / .42)' : '';
+
 const tokens = `
 :root {
   --font-sans: var(${font.sansVariable}), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -74,7 +79,7 @@ const tokens = `
   --accent: ${accent.base};
   --accent-contrast: ${accent.contrast};
   --accent-strong: ${accent.strong};
-  --header-primary-bg: ${headerPrimary.background || accent.base};
+${marker && `  --marker: ${marker};\n`}  --header-primary-bg: ${headerPrimary.background || accent.base};
   --header-primary-fg: ${headerPrimary.foreground || accent.contrast};
   --r-lg: ${radius.lg};
   --r-md: ${radius.md};
