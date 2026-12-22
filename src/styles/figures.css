@@ -7,6 +7,20 @@
  * scripts off, or on paper, everything shows.
  */
 
+/* The only text sizes of a figure, by what the words do. mark: digits in a
+   badge. note: axes, captions, secondary lines. small: labels and explanations.
+   text: what one presses. read: a figure's name, words read like the page.
+   ask: a question, a quote. big: a number on its own. */
+:root {
+  --f-mark: 12px;
+  --f-note: 13px;
+  --f-small: 14px;
+  --f-text: 15px;
+  --f-read: 16px;
+  --f-ask: 20px;
+  --f-big: clamp(28px, 6cqi, 38px);
+}
+
 /* ── Figures: flow, hub, annotated prompt ────────────────────────────────── */
 
 /* The same surface as a Mermaid diagram, because a reader sees them as the same
@@ -21,8 +35,8 @@
   background: var(--c-sunken);
   --wire: var(--c-border-strong);
 }
-.figure-title { margin: 0 0 16px; font-size: 14px; font-weight: 600; line-height: 1.4; color: var(--c-title) }
-.figure > figcaption { margin-top: 18px; font-size: 13px; line-height: 1.5; text-align: center; color: var(--c-mute) }
+.figure-title { margin: 0 0 18px; font-size: var(--f-read); font-weight: 600; line-height: 1.4; color: var(--c-title) }
+.figure > figcaption { margin-top: 18px; font-size: var(--f-note); line-height: 1.5; text-align: center; color: var(--c-mute) }
 .figure :is(ol, ul) { margin: 0; padding: 0; list-style: none }
 .mdx-content .figure li { margin: 0 }
 .figure-card {
@@ -34,8 +48,8 @@
   background: var(--surface);
 }
 .figure-icon { flex: none; display: grid; height: 20px; place-items: center; color: var(--accent-strong) }
-.figure-text { min-width: 0; font-size: 13px; line-height: 1.5; color: var(--c-mute) }
-.figure-text > strong { display: block; font-size: 14px; line-height: 20px; color: var(--c-title) }
+.figure-text { min-width: 0; font-size: var(--f-note); line-height: 1.5; color: var(--c-mute) }
+.figure-text > strong { display: block; font-size: var(--f-small); line-height: 20px; color: var(--c-title) }
 .figure-text > p { margin: 2px 0 0 }
 
 .flow-split { display: grid; grid-template-columns: repeat(var(--branches), minmax(0, 1fr)); column-gap: 16px }
@@ -82,7 +96,7 @@
   border: 1px solid var(--wire);
   border-radius: 999px;
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--f-note);
   font-weight: 500;
   line-height: 1.4;
   text-align: center;
@@ -97,7 +111,7 @@
 .flow-line > .flow-step { counter-increment: flow }
 .flow-line .flow-card { height: 100% }
 .flow-split .flow-number { display: none }
-.flow-number { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; corner-shape: round; background: var(--header-primary-bg); color: var(--header-primary-fg); font-size: 12px; font-weight: 600; line-height: 1 }
+.flow-number { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; corner-shape: round; background: var(--header-primary-bg); color: var(--header-primary-fg); font-size: var(--f-mark); font-weight: 600; line-height: 1 }
 .flow-number::before { content: counter(flow) }
 .flow-row:has(> :nth-child(3)) .flow-card, .flow-return:has(> :nth-child(4)) .flow-card { flex-direction: column; gap: 8px }
 .flow-row:has(> :nth-child(4)) { --gap: 28px }
@@ -119,7 +133,7 @@
 .flow-column { row-gap: 24px }
 .flow-line > [data-wire="next"]::before { left: 24px; top: calc(100% + 3px); height: 17px; border-left-width: 1px }
 .flow-line > [data-wire="next"]::after { left: 21px; top: calc(100% + 13px); rotate: 135deg }
-.flow-turn { position: relative; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; font-size: 14px; line-height: 20px; color: var(--c-title) }
+.flow-turn { position: relative; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; font-size: var(--f-small); line-height: 20px; color: var(--c-title) }
 .flow-turn > span { display: flex; align-items: center; gap: 8px }
 .flow-turn svg { flex: none; color: var(--c-mute) }
 .flow-ring { grid-template-rows: 1fr 64px 1fr }
@@ -137,8 +151,8 @@
 .hub-side { display: grid; gap: 10px }
 .hub-item { position: relative }
 .hub-core { position: relative; flex-direction: column; align-items: center; gap: 6px; padding: 20px 14px; border-color: var(--c-border-strong); border-radius: var(--r-md); text-align: center }
-.hub-core strong { font-size: 15px; line-height: 1.35; color: var(--c-title) }
-.hub-core p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--c-mute) }
+.hub-core strong { font-size: var(--f-text); line-height: 1.35; color: var(--c-title) }
+.hub-core p { margin: 0; font-size: var(--f-note); line-height: 1.5; color: var(--c-mute) }
 /* Each item draws its own half of the bracket: a short wire out, and the piece
    of the upright between its centre and its neighbour's. */
 .hub-item::before { content: ""; position: absolute; top: 50%; width: 20px; border-top: 1px solid var(--wire) }
@@ -162,7 +176,7 @@
 :is(.prompt-part-text, .prompt-part-why):nth-child(4n+2) { --part: var(--badge-purple) }
 :is(.prompt-part-text, .prompt-part-why):nth-child(4n+3) { --part: var(--badge-green) }
 :is(.prompt-part-text, .prompt-part-why):nth-child(4n+4) { --part: var(--badge-orange) }
-.prompt-part-text { margin: 0; overflow-wrap: anywhere; font-size: 16px; line-height: 1.7; white-space: pre-line; color: var(--c-title) }
+.prompt-part-text { margin: 0; overflow-wrap: anywhere; font-size: var(--f-read); line-height: 1.7; white-space: pre-line; color: var(--c-title) }
 .prompt-part-text > span {
   margin-left: -5px;
   padding: 3px 5px;
@@ -176,7 +190,7 @@
 .prompt-part-text > span.on { background: color-mix(in srgb, var(--part) 14%, transparent); text-decoration-color: transparent }
 .prompt-part-text > span:focus-visible { outline: 2px solid var(--part); outline-offset: 1px }
 .prompt-reasons { display: grid; gap: 14px }
-.prompt-part-why { padding-left: 14px; border-left: 2px solid var(--part); font-size: 14px; line-height: 1.55; color: var(--c-mute) }
+.prompt-part-why { padding-left: 14px; border-left: 2px solid var(--part); font-size: var(--f-small); line-height: 1.55; color: var(--c-mute) }
 .prompt-part-why > strong { display: block; color: var(--c-title) }
 .prompt-part-why > p { margin: 0 }
 
@@ -190,9 +204,11 @@
 /* ── Quiz and Decide ─────────────────────────────────────────────────────── */
 
 .quiz, .decide { display: grid; gap: 10px }
-.quiz-question, .quiz-end, .decide-ask, .decide-outcome { padding: 18px 20px; border: 1px solid var(--c-border); border-radius: var(--r-md); background: var(--surface) }
-.quiz-count { margin: 0 0 2px; font-size: 13px; color: var(--c-mute) }
-.quiz-ask, .decide-title { margin: 0 0 14px; font-size: 17px; font-weight: 600; line-height: 1.4; color: var(--c-title); outline: none }
+/* The question leads: the name of the quiz is a line above it, and only what
+   one presses has a box. */
+:is([data-quiz], [data-decide]) > .figure-title { margin-bottom: 4px; font-size: var(--f-small); font-weight: 400; color: var(--c-mute) }
+.quiz-question { position: relative }
+.quiz-ask, .decide-title { margin: 0 0 16px; font-size: var(--f-ask); font-weight: 600; line-height: 1.3; letter-spacing: -.012em; text-wrap: balance; color: var(--c-title); outline: none }
 .quiz-options { display: grid; gap: 8px }
 .decide-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px }
 .quiz-option {
@@ -203,14 +219,14 @@
   padding: 9px 14px;
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
-  background: transparent;
+  background: var(--surface);
   color: var(--c-title);
-  font-size: 15px;
+  font-size: var(--f-text);
   line-height: 1.45;
   text-align: left;
 }
 .quiz-option:enabled { cursor: pointer }
-.quiz-option:enabled:hover { border-color: var(--c-border-strong); background: var(--c-sunken) }
+.quiz-option:enabled:hover { border-color: var(--c-mute) }
 .quiz-option:focus-visible, .quiz-next:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px }
 .quiz-mark { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--c-border-strong); border-radius: 50%; corner-shape: round }
 .quiz-mark > svg { visibility: hidden }
@@ -220,31 +236,35 @@
 .done :is([data-right], .picked) .quiz-mark { border-color: currentColor }
 .done :is([data-right], .picked) .quiz-mark > svg { visibility: visible }
 .quiz-why { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 16px }
-.quiz-question:not(.done) .quiz-why { display: none }
-.decide-to { margin-left: auto; font-size: 13px; color: var(--c-mute) }
+/* The reason keeps its room from the start, so the page does not move when it
+   shows. The count waits there until then: the room is not a hole. */
+.quiz-question:not(.done) .quiz-why { visibility: hidden }
+.quiz-count { position: absolute; bottom: 0; left: 0; margin: 0; font-size: var(--f-note); line-height: 36px; color: var(--c-mute) }
+.done > .quiz-count { visibility: hidden }
+.decide-to { margin-left: auto; font-size: var(--f-note); color: var(--c-mute) }
 @media screen and (scripting: enabled) { .quiz-fold, .decide-to { display: none } }
 /* Paper cannot be pressed: the answers and the numbers are printed open. */
 @media print { :is(.quiz-fold, .chart-data)::details-content { display: block; block-size: auto; content-visibility: visible } }
-.quiz-why > p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--c-mute) }
+.quiz-why > p { margin: 0; font-size: var(--f-small); line-height: 1.5; color: var(--c-mute) }
 .quiz-why b { font-weight: 600; color: var(--c-title) }
-.quiz-fold { margin-top: 12px; font-size: 14px; color: var(--c-mute) }
+.quiz-fold { margin-top: 12px; font-size: var(--f-small); color: var(--c-mute) }
 .quiz-fold > summary { cursor: pointer }
 .quiz-fold > p { margin: 6px 0 0 }
-.quiz-next { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border: 0; border-radius: var(--r-sm); background: var(--header-primary-bg); color: var(--header-primary-fg); font-size: 13px; font-weight: 500; cursor: pointer }
+.quiz-next { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: var(--header-primary-bg); color: var(--header-primary-fg); font-size: var(--f-note); font-weight: 500; cursor: pointer }
 .quiz-next:hover { opacity: .88 }
 .quiz-end { display: grid; align-content: center; justify-items: center; gap: 14px; outline: none }
-.quiz-score { margin: 0; font-size: 16px; color: var(--c-mute) }
-.quiz-score > b { font-size: 40px; font-weight: 600; line-height: 1; color: var(--c-title); font-variant-numeric: tabular-nums }
-@media print, (scripting: none) { .quiz-count, .quiz-end { display: none } }
+.quiz-score { margin: 0; font-size: var(--f-read); color: var(--c-mute) }
+.quiz-score > b { font-size: var(--f-big); font-weight: 600; line-height: 1; color: var(--c-title); font-variant-numeric: tabular-nums }
+@media print, (scripting: none) { .quiz-count, .quiz-end, .quiz-question:not(.done) .quiz-why { display: none } }
 
 .decide-path { display: flex; flex-wrap: wrap; gap: 6px }
 .decide-path:empty { display: none }
-.decide-path > button { padding: 4px 12px; border: 1px solid var(--c-border); border-radius: 999px; background: transparent; color: var(--c-mute); font-size: 13px; line-height: 1.5; cursor: pointer }
+.decide-path > button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--c-border); border-radius: 999px; background: transparent; color: var(--c-mute); font-size: var(--f-note); line-height: 1.5; cursor: pointer }
 .decide-path > button:hover { border-color: var(--c-border-strong); color: var(--c-title) }
 .decide-path b { font-weight: 500; color: var(--c-title) }
-.decide-outcome { border-color: var(--accent-strong); outline: none }
+.decide-outcome { padding: 18px 20px; border: 1px solid var(--accent-strong); border-radius: var(--r-md); background: var(--surface); outline: none }
 .decide-outcome > .decide-title { margin-bottom: 4px }
-.decide-text { font-size: 14px; line-height: 1.55; color: var(--c-mute) }
+.decide-text { font-size: var(--f-small); line-height: 1.55; color: var(--c-mute) }
 .decide-text > p { margin: 0 }
 @media screen and (scripting: enabled) { .decide > [data-decide-id]:not(.on) { display: none } }
 
@@ -253,11 +273,11 @@
 .versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px }
 .versus-side { padding: 18px 20px; border: 1px solid var(--c-border); border-radius: var(--r-md) }
 .versus-side.good { background: var(--surface) }
-.versus-title { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: 15px; font-weight: 600; line-height: 1.4; color: var(--c-title) }
+.versus-title { display: flex; align-items: center; gap: 9px; margin: 0 0 12px; font-size: var(--f-text); font-weight: 600; line-height: 1.4; color: var(--c-title) }
 .versus-mark { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; corner-shape: round }
 .good .versus-mark { background: var(--tone-good-bg); color: var(--tone-good-fg) }
 .bad .versus-mark { background: var(--tone-bad-bg); color: var(--tone-bad-fg) }
-.mdx-content .versus-side ul { display: grid; margin: 0; gap: 8px; font-size: 14px; line-height: 1.5; color: var(--c-mute) }
+.mdx-content .versus-side ul { display: grid; margin: 0; gap: 8px; font-size: var(--f-small); line-height: 1.5; color: var(--c-mute) }
 .mdx-content .versus-side.good ul { color: var(--c-body) }
 
 @container (max-width: 560px) {
@@ -292,7 +312,7 @@
 /* ── Pins: a screenshot with numbered zones ──────────────────────────────── */
 
 .pins-figure { margin: 1.5rem 0 }
-.pins-figure > figcaption { margin-top: 12px; font-size: 13px; line-height: 1.5; text-align: center; color: var(--c-mute) }
+.pins-figure > figcaption { margin-top: 12px; font-size: var(--f-note); line-height: 1.5; text-align: center; color: var(--c-mute) }
 /* The zones live in the list, under the image, and are placed over it. `cqw` is
    what makes that possible: one unit is one percent of the image's width, and
    `--ratio` turns a percentage of its height into the same unit. */
@@ -302,7 +322,7 @@
 .mdx-content .pins-image img { cursor: default; display: block; width: 100%; height: auto; margin: 0; border-radius: var(--r-sm); box-shadow: 0 0 0 1px var(--c-border) }
 .pins-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 12px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: pin }
 .mdx-content .pins-list .pin { margin: 0; padding: 8px 10px 8px 40px; border-radius: var(--r-sm); counter-increment: pin }
-.pin-text { position: relative; font-size: 14px; line-height: 1.5; color: var(--c-mute) }
+.pin-text { position: relative; font-size: var(--f-small); line-height: 1.5; color: var(--c-mute) }
 .pin-text > strong { display: block; color: var(--c-title) }
 .pin-text > p { margin: 0 }
 .pin-text::before, .pin-badge::before { content: counter(pin) }
@@ -314,7 +334,7 @@
   border-radius: 50%;
   background: var(--accent);
   color: var(--accent-contrast);
-  font-size: 12px;
+  font-size: var(--f-mark);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -402,7 +422,7 @@
 
 .matrix { margin: 1.5rem 0 }
 .matrix .table-wrapper { margin: 0 }
-.matrix > figcaption { margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--c-mute) }
+.matrix > figcaption { margin-top: 10px; font-size: var(--f-note); line-height: 1.5; color: var(--c-mute) }
 .mdx-content .matrix :is(th, td):not(:first-child) { text-align: center }
 .mdx-content .matrix td:first-child { font-weight: 500; color: var(--c-title) }
 .matrix-cell { position: relative; display: inline-grid; justify-items: center; gap: 4px }
@@ -411,7 +431,7 @@
 .matrix-mark.bad { color: var(--c-faint) }
 .matrix-mark.part { background: var(--c-sunken-strong); color: var(--c-title) }
 .matrix-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
-.matrix-note { font-size: 13px; line-height: 1.4; color: var(--c-mute) }
+.matrix-note { font-size: var(--f-note); line-height: 1.4; color: var(--c-mute) }
 
 /* ── Data table ──────────────────────────────────────────────────────────── */
 
@@ -427,7 +447,7 @@ th[aria-sort="ascending"] .sort-icons > :nth-child(2),
 th[aria-sort="descending"] .sort-icons > :nth-child(3) { visibility: visible }
 th[aria-sort] .sort-icons { color: var(--c-title) }
 .data-table-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 10px }
-.data-table-foot figcaption { flex: 1 1 260px; font-size: 13px; line-height: 1.5; color: var(--c-mute) }
+.data-table-foot figcaption { flex: 1 1 260px; font-size: var(--f-note); line-height: 1.5; color: var(--c-mute) }
 .data-table-actions { display: flex; gap: 2px; margin-left: auto }
 @media print, (scripting: none) { .data-table-actions, .sort-icons { display: none } .data-table-sort { pointer-events: none } }
 .data-table-actions .copy-button { width: 30px; height: 30px; color: var(--c-mute) }
@@ -439,7 +459,7 @@ th[aria-sort] .sort-icons { color: var(--c-title) }
   --mark: var(--accent-strong);
   --gap: clamp(6px, 2cqi, 16px);
   --mark-rest: color-mix(in oklab, var(--c-mute) 45%, var(--bg));
-  font-size: 14px;
+  font-size: var(--f-small);
   line-height: 20px;
   color: var(--c-body);
 }
@@ -495,12 +515,12 @@ th[aria-sort] .sort-icons { color: var(--c-title) }
 .chart-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible }
 .chart-plot path { fill: none; stroke: var(--mark); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke }
 .chart-rule { position: absolute; left: 0; right: 0; border-top: 1px solid var(--c-border) }
-.chart-rule > em { position: absolute; right: calc(100% + 10px); top: -10px; font-size: 13px; font-style: normal; color: var(--c-mute); white-space: nowrap; font-variant-numeric: tabular-nums }
+.chart-rule > em { position: absolute; right: calc(100% + 10px); top: -10px; font-size: var(--f-note); font-style: normal; color: var(--c-mute); white-space: nowrap; font-variant-numeric: tabular-nums }
 .chart-dot { position: absolute; left: 100%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; corner-shape: round; background: var(--mark) }
 .chart-ends { position: absolute; top: 10px; left: calc(100% - var(--end)); height: 220px }
-.mdx-content .chart-ends > li { position: absolute; left: 14px; margin-top: -10px; font-size: 13px; white-space: nowrap }
+.mdx-content .chart-ends > li { position: absolute; left: 14px; margin-top: -10px; font-size: var(--f-note); white-space: nowrap }
 .chart-ends i { display: none }
-.chart-dates { position: relative; height: 20px; margin-bottom: -28px; top: 8px; font-size: 13px; color: var(--c-mute) }
+.chart-dates { position: relative; height: 20px; margin-bottom: -28px; top: 8px; font-size: var(--f-note); color: var(--c-mute) }
 .chart-dates > span { position: absolute; translate: -50%; white-space: nowrap }
 
 .chart-cursor { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--c-title); pointer-events: none }
@@ -514,7 +534,7 @@ th[aria-sort] .sort-icons { color: var(--c-title) }
   border-radius: var(--r-sm);
   background: var(--bg);
   box-shadow: 0 4px 16px rgb(0 0 0 / .12);
-  font-size: 13px;
+  font-size: var(--f-note);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -523,8 +543,8 @@ th[aria-sort] .sort-icons { color: var(--c-title) }
 .chart-read > span { display: flex; justify-content: space-between; gap: 16px }
 .chart-plot { touch-action: pan-y }
 
-.chart-data { margin-top: 14px; font-size: 13px }
-.chart-data > summary { display: inline-flex; align-items: center; gap: 6px; color: var(--c-mute); cursor: pointer; list-style: none }
+.chart-data { margin-top: 14px; font-size: var(--f-note) }
+.chart-data > summary { display: inline-flex; min-height: 32px; align-items: center; gap: 6px; color: var(--c-mute); cursor: pointer; list-style: none }
 .chart-data > summary::-webkit-details-marker { display: none }
 .chart-data > summary:hover { color: var(--c-title) }
 .chart-data[open] > summary svg { rotate: 90deg }
@@ -546,10 +566,10 @@ th[aria-sort] .sort-icons { color: var(--c-title) }
 .mdx-content .stats > ul { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none }
 .mdx-content .stats li { margin: 0; padding: 2px 22px; border-left: 1px solid var(--c-border) }
 .mdx-content .stats li:first-child { padding-left: 0; border: 0 }
-.stats li > strong { display: block; font-size: clamp(28px, 6cqi, 38px); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; color: var(--c-title) }
-.stats li > div { margin-top: 6px; font-size: 14px; line-height: 1.5; color: var(--c-mute); text-wrap: balance }
+.stats li > strong { display: block; font-size: var(--f-big); font-weight: 600; line-height: 1.15; letter-spacing: -.03em; color: var(--c-title) }
+.stats li > div { margin-top: 6px; font-size: var(--f-small); line-height: 1.5; color: var(--c-mute); text-wrap: balance }
 .stats li p { margin: 0 }
-.stats > figcaption { margin-top: 16px; font-size: 13px; line-height: 1.5; color: var(--c-mute) }
+.stats > figcaption { margin-top: 16px; font-size: var(--f-note); line-height: 1.5; color: var(--c-mute) }
 @container (width < 480px) {
   .mdx-content .stats > ul { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 22px }
   .mdx-content .stats li:nth-child(odd) { padding-left: 0; border: 0 }
@@ -567,15 +587,15 @@ th[aria-sort] .sort-icons { color: var(--c-title) }
   background: var(--accent-strong);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 34'%3E%3Cpath d='M17.2 0C6.6 3.500 0 12.400 0 23.200 0 29.800 4 34 9.600 34c5.200 0 9.200-3.900 9.200-9 0-5-3.500-8.600-8.200-8.900C11.400 11 14.600 7.200 19.600 4.900zM43.600 0C33 3.500 26.400 12.400 26.400 23.200 26.400 29.800 30.400 34 36 34c5.200 0 9.200-3.900 9.200-9 0-5-3.500-8.600-8.200-8.900C37.800 11 41 7.200 46 4.900z'/%3E%3C/svg%3E") no-repeat 0 0 / contain;
 }
-.mdx-content .quote blockquote { max-width: 60ch; margin: 0; padding: 0; border: 0; font-size: 20px; line-height: 1.5; letter-spacing: -.012em; color: var(--c-title) }
+.mdx-content .quote blockquote { max-width: 60ch; margin: 0; padding: 0; border: 0; font-size: var(--f-ask); line-height: 1.5; letter-spacing: -.012em; color: var(--c-title) }
 .mdx-content .quote blockquote p { margin: 0; line-height: inherit }
 .mdx-content .quote blockquote p + p { margin-top: .7em }
-.quote blockquote strong { padding: .06em .2em; margin-inline: -.1em; border-radius: var(--r-xs); background: color-mix(in oklab, var(--accent-strong) 16%, transparent); font-weight: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone }
-.quote > figcaption { display: flex; align-items: center; gap: 12px; margin-top: 18px; font-size: 14px; line-height: 20px; color: var(--c-mute) }
+.quote blockquote strong { padding: .06em .2em; margin-inline: -.1em; border-radius: var(--r-xs); background: var(--marker, color-mix(in oklab, var(--accent-strong) 16%, transparent)); font-weight: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone }
+.quote > figcaption { display: flex; align-items: center; gap: 12px; margin-top: 18px; font-size: var(--f-small); line-height: 20px; color: var(--c-mute) }
 .mdx-content .quote img { flex: none; width: 40px; height: 40px; margin: 0; border-radius: 50%; corner-shape: round; object-fit: cover }
 .quote > figcaption strong { display: block; font-weight: 600; color: var(--c-title) }
 .mdx-content .quote > figcaption a { color: inherit; text-decoration: underline; text-decoration-color: var(--link-underline); text-underline-offset: 3px }
 /* Two voices: each in its card, the names on one line. */
 .columns > .quote { display: flex; flex-direction: column; margin: 0; padding: 22px; border: 1px solid var(--c-border); border-radius: var(--r-md) }
-.mdx-content .columns > .quote blockquote { font-size: 17px }
+.mdx-content .columns > .quote blockquote { font-size: var(--f-read) }
 .columns > .quote > figcaption { margin-top: auto; padding-top: 18px }

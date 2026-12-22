@@ -2,10 +2,19 @@
 title: "What's New"
 description: "What changed in Duvlify, newest first. Each entry links to the pull request on GitHub."
 canonical: "https://duvlify.dev/whats-new"
-updated: "2026-12-20"
+updated: "2026-12-22"
 ---
 
 # What's New
+
+## December 22, 2026: Figures share one scale of text
+
+- In `<Quiz>` and `<Decide>`, the question is larger and only the answers have a
+  box. A quiz no longer grows when the reason appears.
+  See [Check what was understood](/reference/components#check-what-was-understood).
+- With a black or grey accent, `<Quote>` marks its bold words with a highlighter
+  instead of a grey tint.
+- The title of a figure is 16px, up from 14px.
 
 ## December 20, 2026: Charts, quotes, guided tours and figures
 

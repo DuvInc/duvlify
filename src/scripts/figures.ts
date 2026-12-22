@@ -4,9 +4,8 @@
  *
  * The first step is already marked `on` in the HTML, and styles/figures.css
  * hides the others, so this changes nothing on arrival. The steps of a tour, a
- * prompt or a quiz share one grid cell: moving between them does not move the
- * page. A quiz grows once per answer, when the reason appears: reserving that
- * room left a hole under every question.
+ * prompt or a quiz share one grid cell, and a quiz keeps the room of its
+ * reasons: nothing a reader does here moves the page.
  */
 import { $, $$ } from './dom';
 
