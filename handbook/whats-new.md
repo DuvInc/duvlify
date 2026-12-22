@@ -2,7 +2,7 @@
 title: "What's New"
 description: "What changed in Duvlify, newest first. Each entry links to the pull request on GitHub."
 canonical: "https://duvlify.dev/whats-new"
-updated: "2026-12-20"
+updated: "2026-12-22"
 ---
 
 # What's New
