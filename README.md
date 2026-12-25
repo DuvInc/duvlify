@@ -93,8 +93,8 @@ Frontmatter is schema-checked; a bad edit fails the build with the file named.
 
 **Navigation from one file.** Tabs, groups and page order live in
 `src/docs.config.ts`. Titles and icons come from each page's own frontmatter and
-are never restated. A page id that does not exist, or a published page missing
-from the sidebar, fails the build.
+are never restated. A page you add without listing it gets a place next to its
+folder, a page you delete leaves the menu, and the build prints both.
 
 **Drafts.** `draft: true` keeps a page in the repository and out of every output:
 no route, no sidebar entry, no search result, no sitemap row, nothing an agent
