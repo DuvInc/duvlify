@@ -2,7 +2,7 @@
 title: "Publishing in several languages"
 description: "The URL shape, the two modes for an untranslated page, how translations are kept honest, and what every output surface owes a multilingual build."
 canonical: "https://duvlify.dev/guides/internationalization"
-updated: "2026-08-18"
+updated: "2026-12-25"
 ---
 
 # Publishing in several languages
@@ -289,16 +289,14 @@ Three things in `src/lib/navigation.ts` need adjusting:
 - **`getNavigation()` takes a locale**, caches per locale, and resolves each
   locale's tree separately, dropping ids with no file under `hide`, reusing the
   logic that already drops drafts.
-- The **orphan check** currently fails the build for any published page the
-  config does not name. Every translated file is such a page, so it has to skip
-  them.
-- Which opens a hole, and closing it is the part that is easy to miss. That check
-  existed to catch a file nothing references. A translation is never named in
-  `navigation`, so once it is skipped, `content/fr/guides/authorng.mdx` (with the
+- The **automatic place** in the menu goes to any published page the config does
+  not name. Every translated file is such a page, so `getNavigation()` has to hand
+  `placePages` the source pages only.
+- Which opens a hole, and closing it is the part that is easy to miss. A
+  translation is never named in `navigation`, so once it is skipped, `content/fr/guides/authorng.mdx` (with the
   typo) is a file nothing serves, nothing lists and nothing reports. It sits in
   the repository looking like work that shipped. **Translations need their own
-  version of the same rule:** every locale-prefixed file must have a source at
-  its path that the config knows about, and the error should name the source it
+  rule:** every locale-prefixed file must have a source at its path, and the error should name the source it
   should have matched.
 
 One more consequence, in the route files rather than here: on a fallback page the

@@ -2,7 +2,7 @@
 title: "Configuration"
 description: "Configure identity, search, theme, navigation, redirects, and agent access from src/docs.config.ts."
 canonical: "https://duvlify.dev/reference/configuration"
-updated: "2026-12-04"
+updated: "2026-12-25"
 ---
 
 # Configuration
@@ -259,9 +259,10 @@ folder open on a site that does not. It resolves in `src/lib/navigation.ts`
 alongside every other config-to-content join, so the sidebar component only adds
 the part the config cannot know: which page you are on.
 
-The build validates this export against the content collection. A page id
-with no matching file fails the build. A published page that belongs to no
-group also fails the build. A page id that names a draft is skipped silently,
+The build compares this export with the content collection. A page id with no
+matching file is left out of the menu. A published page that belongs to no group
+joins the last group that holds pages of its folder. The build prints a `[menu]`
+line for both. A page id that names a draft is skipped silently,
 and it takes any group or tab it would have emptied with it. This last case
 is what lets you leave work-in-progress listed here while it stays unpublished.
 See [Drafts](/guides/authoring#drafts).

@@ -12,6 +12,7 @@
  * as --font-brand. This only aliases it onto --font-sans.
  */
 import { theme, type CornerSmoothing } from '../docs.config';
+import { textOn } from '../lib/contrast';
 
 const { font, accent, headerPrimary, radius, links, cardIcons, sidebar } = theme;
 
@@ -22,20 +23,6 @@ const CORNER_SHAPE: Record<CornerSmoothing, string> = {
   standard: 'superellipse(3)',
   ios: 'squircle',
 };
-
-/** WCAG relative luminance of a `#rrggbb` string. */
-function relativeLuminance(hex: string): number {
-  const n = hex.replace('#', '');
-  const [r, g, b] = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16) / 255);
-  const [R, G, B] = [r, g, b].map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * R + 0.7152 * G + 0.0722 * B;
-}
-
-/** WCAG contrast ratio between two `#rrggbb` colours. */
-function contrastRatio(a: string, b: string): number {
-  const [l1, l2] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
-  return (l1 + 0.05) / (l2 + 0.05);
-}
 
 /**
  * The announcement strip's dark-mode fill and text colour, derived from
@@ -50,22 +37,17 @@ function contrastRatio(a: string, b: string): number {
  * `strongDark` toward black just desaturates further, landing on a flat mid
  * grey with no hue to carry.
  *
- * So: use `strongDark` as the fill directly, unmixed, and pick whichever of
- * white or `accent.base` actually clears 4.5:1 against it — `accent.base` is
- * dark by construction (the same contract that makes it work as text on the
- * light-mode page), so it is the fallback that reads on a light fill.
+ * So: use `strongDark` as the fill directly, unmixed, and let `textOn` pick a
+ * text colour that reads on it. The header button in dark mode does the same.
  */
-function bannerDarkTone(strongDark: string, base: string): { bg: string; fg: string } {
-  const fg = contrastRatio('#ffffff', strongDark) >= contrastRatio(base, strongDark) ? '#ffffff' : base;
-  return { bg: strongDark, fg };
-}
+const bannerDark = { bg: accent.strongDark, fg: textOn(accent.strongDark, accent.base) };
+const headerDark = headerPrimary.backgroundDark || accent.strongDark;
 
 /*
  * `--accent-contrast` is the text on `--accent`, and the pair is the same in
  * both modes. A numbered pin is what reads it: it sits on a screenshot, which
  * does not change with the mode, so the mode-aware pairs would be wrong there.
  */
-const bannerDark = bannerDarkTone(accent.strongDark, accent.base);
 
 /* A quote marks its key words with a light tint of the accent. A tint of black
    or grey looks switched off, so a site without a hue gets a highlighter. */
@@ -103,8 +85,8 @@ ${cardIcons === 'accent' ? '  --card-icon-color: var(--accent-strong);' : ''}
    after this component's inline tag. */
 :root[data-theme="dark"] {
   --accent-strong: ${accent.strongDark};
-  --header-primary-bg: ${headerPrimary.backgroundDark || accent.strongDark};
-  --header-primary-fg: ${headerPrimary.foregroundDark || accent.base};
+  --header-primary-bg: ${headerDark};
+  --header-primary-fg: ${headerPrimary.foregroundDark || textOn(headerDark, accent.base)};
   --banner-info: ${bannerDark.bg};
   --banner-info-fg: ${bannerDark.fg};
 }

@@ -6,10 +6,12 @@
  * badge). This module joins the two, so neither restates the other, and every
  * consumer — sidebar, tabs, breadcrumb, prev/next, search — reads the same tree.
  *
- * Mismatches fail the build rather than degrading silently.
+ * Pages the config does not know yet are placed by `placePages`, and the build
+ * says so. A broken structure (an empty tab, an impossible depth) fails it.
  */
 import { render } from 'astro:content';
 import { navigation, navigationLayout, site, type NavTab } from '../docs.config';
+import { placePages } from './place-pages';
 import { toSections } from './plain-text';
 import { byId, descriptionOf, getAllDocs, getPublishedDocs } from './published';
 
@@ -122,12 +124,11 @@ let cache: ResolvedTab[] | null = null;
 /**
  * The full navigation tree. Resolved once per build.
  *
- * Two failure modes are deliberately kept apart. A page id the config names but
- * that has no file at all is a typo, and fails the build — silently dropping it
- * would leave a hole in the sidebar that nobody notices until a reader reports
- * it. A page id that names a draft is an author's decision, and is skipped
- * without a word, taking any group or tab it empties with it. Telling the two
- * apart is the only reason this reads the unfiltered collection.
+ * A page id with no file leaves the menu with a warning, and a page the config
+ * does not list joins it (`placePages`). A page id that names a draft is an
+ * author's decision, and is skipped without a word, taking any group or tab it
+ * empties with it. Telling the two apart is the only reason this reads the
+ * unfiltered collection.
  */
 export async function getNavigation(): Promise<ResolvedTab[]> {
   if (cache) return cache;
@@ -150,9 +151,11 @@ export async function getNavigation(): Promise<ResolvedTab[]> {
     );
   }
 
-  const referenced = new Set<string>();
+  const visible = [...published.values()].filter(entry => !isHomePage(entry.id) && !entry.data.hidden);
+  const { menu, notes } = placePages(navigation, visible.map(entry => entry.id), id => onDisk.has(id));
+  for (const note of notes) console.warn(`[menu] ${note}`);
 
-  const tabs = navigation.flatMap((tab: NavTab) => {
+  const tabs = menu.flatMap((tab: NavTab) => {
     if (!tab.groups.some(group => group.pages.length)) {
       throw new Error(`docs.config.ts tab "${tab.label}" has no pages.`);
     }
@@ -178,16 +181,9 @@ export async function getNavigation(): Promise<ResolvedTab[]> {
         sidebarOrder: group.sidebarOrder,
         depth: group.depth ?? 0,
         pages: group.pages.flatMap(id => {
-          if (!onDisk.has(id)) {
-            throw new Error(
-              `docs.config.ts references page "${id}" in ${tab.label} › ${group.label}, ` +
-                `but content/${id}.mdx does not exist.`,
-            );
-          }
           const entry = published.get(id);
           /* A draft leaves no trace in the sidebar. */
           if (!entry) return [];
-          referenced.add(id);
           /* A hidden page is listed to say where it lives and still leaves no
              trace: not in the sidebar, the search, the neighbours or any feed. */
           if (entry.data.hidden) return [];
@@ -261,19 +257,6 @@ export async function getNavigation(): Promise<ResolvedTab[]> {
     throw new Error(
       'docs.config.ts resolves to no navigation at all: every page it references is a draft. ' +
         'Publish at least one page.',
-    );
-  }
-
-  /* A homepage is intentionally outside the docs tree. It remains a normal,
-     public document for routes, SEO, the sitemap and the Markdown corpus.
-     Drafts are absent from `published`, so they are never orphans. */
-  const orphans = [...published.values()]
-    .filter(entry => !referenced.has(entry.id) && !isHomePage(entry.id) && !entry.data.hidden)
-    .map(entry => entry.id);
-  if (orphans.length) {
-    throw new Error(
-      `These pages exist but are missing from docs.config.ts navigation: ${orphans.join(', ')}. ` +
-        `Add them to a group, or set "draft: true" in their frontmatter.`,
     );
   }
 

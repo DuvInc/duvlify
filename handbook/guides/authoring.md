@@ -2,7 +2,7 @@
 title: "Authoring pages"
 description: "A file's location sets its URL. Add frontmatter, list the page in a navigation group, and use drafts and noindex to control what ships."
 canonical: "https://duvlify.dev/guides/authoring"
-updated: "2026-08-18"
+updated: "2026-12-25"
 ---
 
 # Authoring pages
@@ -43,11 +43,11 @@ normally do not need to touch them when you write pages.
    label, icon, and badge come from the page's own frontmatter. Nothing is
    repeated here.
 
-> **Check: Mismatches are build failures**
+> **Check: The menu follows the files**
 >
-> A page id that matches no file fails the build. The error names the group
-> that referenced it. A published page that appears in no group also fails the
-> build. That error lists every orphan page. Neither case can reach production.
+> A page you add without listing it joins the last group that holds pages of
+> its folder. A page you delete leaves the menu. The build prints a `[menu]`
+> line for each one. List the page in `docs.config.ts` to choose its place.
 
 ## An optional homepage
 
@@ -95,11 +95,9 @@ resolution skips it silently. It also drops any group, or tab, that this leaves
 empty. Publishing then takes one line of frontmatter, with no second edit to
 remember.
 
-The build still fails on a page id that names _no file at all_. The two cases
-look identical from the outside, but the build treats them as opposites on
-purpose. A draft is a decision. A missing file is a typo. Without this rule, a
-typo could silently remove a sidebar entry, and a reader would find it instead
-of CI.
+A page id that names _no file at all_ is dropped too, but the build prints a
+`[menu]` line for it. A typo in the config therefore loses no page: the build
+drops the wrong id, places the real page at the end of a group, and prints both.
 
 ### `noindex` is a different switch
 
@@ -178,8 +176,6 @@ These are errors, not warnings. A bad edit cannot reach production.
 | Situation                                              | Message                                                                        |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | Missing or too-short `title` / `description`           | Names the file and the field.                                                  |
-| Sidebar lists a page id with no file                   | Names the id and the group that references it.                                 |
-| A published page appears in no sidebar group           | Lists every orphan and suggests `draft: true`.                                 |
 | Configured homepage is missing or listed in navigation | Names the homepage id and explains the rule.                                   |
 | A tab declares no pages at all                         | Names the tab. A tab whose pages are _all_ drafts is dropped silently instead. |
 | Every page in the navigation is a draft                | Explains that at least one page has to be published.                           |

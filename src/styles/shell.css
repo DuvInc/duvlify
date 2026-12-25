@@ -433,7 +433,7 @@ p, li, blockquote, figcaption, dd { text-wrap: pretty; }
   font-size: 13.5px;
   color: var(--muted);
 }
-.search-empty strong { color: var(--text) }
+.search-content .search-empty strong { display: inline; color: var(--text) }
 .search-content a {
   display: flex;
   align-items: center;

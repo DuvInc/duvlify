@@ -50,10 +50,12 @@ resolved tree. Publication is decided in `src/lib/published.ts` and nowhere else
 Adding a second place that answers either question is the failure mode this
 codebase is arranged to avoid.
 
-**Mismatches should fail the build.** A typo'd page id, a published page in no
-sidebar group, a frontmatter field that is too long: these are errors that name
-the file, not warnings. Prefer failing loudly at build time over degrading
-quietly at runtime.
+**Mistakes should fail the build.** A frontmatter field that is too long, a tab
+with no pages, an unknown component tag: these are errors that name the file, not
+warnings. Prefer failing loudly at build time over degrading quietly at runtime.
+The menu is the one exception, because it can repair itself without losing a
+page: `src/lib/place-pages.ts` places a page the config does not list, drops one
+whose file is gone, and prints a `[menu]` line for each.
 
 **Comments explain why, not what.** The existing ones are long on purpose: they
 record the reasoning and, where it matters, the thing that went wrong before.
@@ -113,7 +115,8 @@ says which.
 | `main` only changes through a reviewed pull request (9, 10) | The two `main` rulesets: pull request required, force-push and deletion blocked, squash merges only |
 | Only an up-to-date `main` is deployed by hand (10) | `scripts/assert-deployable.mjs`, the first step of `npm run deploy` and `deploy:fast`, tested in `test/deploy-guard.test.mjs` |
 | A build never ships the placeholder origin (4) | `scripts/check-origin.mjs` inside `npm run deploy`, and a warning at the end of every build |
-| Mismatched pages, navigation or frontmatter fail the build (3, 4) | `src/content.config.ts` and `src/lib/navigation.ts`, which throw with the file name |
+| Wrong frontmatter or a broken navigation structure fails the build (3, 4) | `src/content.config.ts` and `src/lib/navigation.ts`, which throw with the file name |
+| No published page is missing from the menu (3) | `src/lib/place-pages.ts`, tested in `test/menu-and-contrast.test.mjs` |
 | The published outputs agree with each other (6, 7) | `test/publication.test.mjs`, `test/components.test.mjs`, `test/agents.test.mjs` |
 | `handbook/` matches `content/` (1, 8) | `npm run manual:check` in CI |
 | No em dash in published English copy (8) | `test/copy-style.test.mjs` |
