@@ -2,7 +2,7 @@
 title: "Getting started"
 description: "Clone Duvlify, run it locally, and understand the four things you will edit (content, navigation, identity and theme) before you deploy."
 canonical: "https://duvlify.dev/getting-started"
-updated: "2026-11-03"
+updated: "2026-12-25"
 ---
 
 # Getting started
@@ -103,9 +103,10 @@ the page's own frontmatter, so nothing is restated here.
 
 > **Tip: The build is the reviewer**
 >
-> A page id with no file fails the build and names the group that referenced it.
-> A published page in no group fails the build and lists every orphan. You will
-> not ship a page that quietly has no way to reach it.
+> Wrong frontmatter, an unknown tag or a tab with no pages fails the build and
+> names the file. A published page you forgot to list still gets a place in the
+> menu, and the build prints which one. You will not ship a page that quietly
+> has no way to reach it.
 
 ## Make it yours
 
