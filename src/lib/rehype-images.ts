@@ -107,7 +107,7 @@ function webpSize(header: Buffer): Size | null {
 }
 
 /** Intrinsic size of a file in public/, or null if it cannot be determined. */
-function intrinsicSize(src: string) {
+export function intrinsicSize(src: string) {
   if (dimensions.has(src)) return dimensions.get(src)!;
 
   let result: Size | null = null;

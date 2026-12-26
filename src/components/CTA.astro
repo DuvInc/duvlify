@@ -23,6 +23,7 @@
 import Icon from './Icon.astro';
 import Button from './Button.astro';
 import { cssColor } from '../lib/css-value';
+import { intrinsicSize } from '../lib/rehype-images';
 
 interface Props {
   /** Small label above the title. */
@@ -119,6 +120,7 @@ const style = [
    one. Both can be present, and the shortcut renders first. */
 const hasActions = Boolean(href && label) || Astro.slots.has('actions');
 const hasMedia = Boolean(img) || Boolean(icon) || Astro.slots.has('icon');
+const imgSize = img ? intrinsicSize(img) : null;
 ---
 <aside
   class:list={[
@@ -134,7 +136,7 @@ const hasMedia = Boolean(img) || Boolean(icon) || Astro.slots.has('icon');
   {hasMedia && (
     <div class="cta-media">
       {img
-        ? <img src={img} alt={imgAlt} loading="lazy" decoding="async" />
+        ? <img src={img} alt={imgAlt} width={imgSize?.width} height={imgSize?.height} loading="lazy" decoding="async" />
         : <span class="cta-icon"><slot name="icon">{icon && <Icon name={icon} size={24} />}</slot></span>}
     </div>
   )}
