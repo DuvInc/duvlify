@@ -107,7 +107,7 @@ function webpSize(header: Buffer): Size | null {
 }
 
 /** Intrinsic size of a file in public/, or null if it cannot be determined. */
-function intrinsicSize(src: string) {
+export function intrinsicSize(src: string) {
   if (dimensions.has(src)) return dimensions.get(src)!;
 
   let result: Size | null = null;
@@ -127,10 +127,11 @@ function intrinsicSize(src: string) {
   if (src.startsWith('/') && existsSync(file)) {
     if (file.endsWith('.svg')) {
       const source = readFileSync(file, 'utf8').slice(0, 2000);
-      const box = source.match(/viewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)/);
-      const width = source.match(/\bwidth\s*=\s*["'](\d+)/);
-      const height = source.match(/\bheight\s*=\s*["'](\d+)/);
-      if (width && height) result = { width: Number(width[1]), height: Number(height[1]) };
+      const rootTag = source.match(/<svg\b[^>]*>/i)?.[0] ?? '';
+      const box = rootTag.match(/viewBox\s*=\s*["']\s*[\d.-]+\s+[\d.-]+\s+([\d.]+)\s+([\d.]+)/);
+      const width = rootTag.match(/\bwidth\s*=\s*["'](\d+(?:\.\d+)?)(?:px)?["']/i);
+      const height = rootTag.match(/\bheight\s*=\s*["'](\d+(?:\.\d+)?)(?:px)?["']/i);
+      if (width && height) result = { width: Math.round(Number(width[1])), height: Math.round(Number(height[1])) };
       else if (box) result = { width: Math.round(Number(box[1])), height: Math.round(Number(box[2])) };
     } else {
       const header = readFileSync(file);
