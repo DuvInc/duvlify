@@ -18,6 +18,7 @@
 import { cpus } from 'node:os';
 import sharp from 'sharp';
 import { seo, site, theme } from '../docs.config';
+import { keptPicture } from './kept-picture';
 
 const WIDTH = seo.imageWidth;
 const HEIGHT = seo.imageHeight;
@@ -153,9 +154,9 @@ export function cardSvg({ title, eyebrow, description }: CardOptions) {
  * care more about the bytes than the wait.
  */
 export async function cardPng(options: CardOptions): Promise<Buffer> {
-  return sharp(Buffer.from(cardSvg(options)))
-    .png({ compressionLevel: 9, palette: true, effort: 4 })
-    .toBuffer();
+  const svg = cardSvg(options);
+  const encode = { compressionLevel: 9, palette: true, effort: 4 };
+  return keptPicture([svg, JSON.stringify(encode), sharp.versions.vips], () => sharp(Buffer.from(svg)).png(encode).toBuffer());
 }
 
 /**
