@@ -19,7 +19,7 @@
  *
  * Generated rather than committed: the copies are derived bytes, and a site
  * that migrates two thousand screenshots should not have to commit two
- * thousand more. They are cached under node_modules/.cache, keyed by the
+ * thousand more. They are cached under node_modules/.astro, the folder Cloudflare keeps between builds, keyed by the
  * original's bytes, so a rebuild only encodes images that changed.
  */
 import { createHash } from 'node:crypto';
@@ -86,7 +86,7 @@ export function imageVariants({ basePath = '' }: { basePath?: string } = {}): As
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
         const dist = fileURLToPath(dir);
-        const cache = path.resolve('node_modules/.cache/image-variants');
+        const cache = path.resolve('node_modules/.astro/image-variants');
 
         /* What the pages ask for, read back from the HTML, so a copy exists if
            and only if something references it. */
