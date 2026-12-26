@@ -18,6 +18,7 @@ import { remarkVideoEmbed } from './src/lib/remark-video-embed';
 import { routeHeaders } from './src/lib/route-headers';
 import { loadEnvFile } from './scripts/env-file.mjs';
 import { PLACEHOLDER_ORIGIN, warnOnPlaceholderOrigin } from './scripts/check-origin.mjs';
+import { typeCheck } from './src/lib/type-check';
 
 /*
  * Before `site` is read, because this file is evaluated to build the module graph
@@ -164,6 +165,7 @@ const config = defineConfig({
     imageFingerprints({ basePath }),
     lowPriorityScripts(),
     routeHeaders(),
+    typeCheck(),
   ],
 });
 

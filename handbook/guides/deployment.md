@@ -2,7 +2,7 @@
 title: "Deploying"
 description: "The build is static output. Deploy it to Cloudflare for every feature, to Atelier201 or any static host, with subdomain and subpath options."
 canonical: "https://duvlify.dev/guides/deployment"
-updated: "2026-11-27"
+updated: "2026-12-26"
 ---
 
 # Deploying
@@ -13,7 +13,7 @@ search index, and the agent manifest. Everything else in the repository stays
 behind.
 
 ```bash
-npm run build     # astro check && astro build
+npm run build     # astro build, with astro check beside it
 npm test          # builds, then asserts the outputs and the agent surfaces
 npm run deploy       # build + index:sync + wrangler deploy
 npm run deploy:fast  # build + wrangler deploy, no reindex

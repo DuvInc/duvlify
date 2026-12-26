@@ -14,7 +14,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build",
+    "build": "astro build",
     "preview": "astro preview",
     "atelier:prepare": "node scripts/prepare-atelier.mjs",
     "deploy": "npm run check:deployable && npm run build && npm run check:origin && npm run index:sync && wrangler deploy",

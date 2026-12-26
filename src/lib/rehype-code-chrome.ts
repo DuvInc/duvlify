@@ -63,6 +63,10 @@ const PLAIN_LANGUAGES = new Set(['plain', 'plaintext', 'text', 'txt']);
  */
 export const shikiCodeMeta: ShikiTransformer = {
   name: 'code-meta',
+  /* The highlighter gives up on a line after half a second: on a busy build machine, code lost its colours. */
+  preprocess(_code, options) {
+    options.tokenizeTimeLimit = 0;
+  },
   pre(node) {
     const raw = (this.options.meta as { __raw?: string } | undefined)?.__raw ?? '';
     const title = raw.match(/title="([^"]+)"/)?.[1] ?? raw.match(/title=([^\s"]+)/)?.[1];
