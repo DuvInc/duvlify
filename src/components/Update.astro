@@ -16,7 +16,12 @@ interface Props {
 const { label, title, description, tags = [] } = Astro.props;
 const anchor = label || title ? slugify([label, title].filter(Boolean).join(': ')) : undefined;
 // Published date-only links keep their original target after the anchor change.
-const legacyAnchor = label && slugify(label) !== anchor ? slugify(label) : undefined;
+// Of several entries on one day, the first keeps it: an id is there once.
+const onPage = Astro.locals as { updateDates?: Set<string> };
+const dates = (onPage.updateDates ??= new Set());
+const date = label && slugify(label);
+const legacyAnchor = date && date !== anchor && !dates.has(date) ? date : undefined;
+if (date) dates.add(date);
 ---
 <div class="update">
   <div class="update-rail">
