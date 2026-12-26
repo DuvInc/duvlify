@@ -52,33 +52,44 @@ export function hasGitHistory(): boolean {
   return history;
 }
 
-const cache = new Map<string, Date | null>();
-
-/** Falls back to null — never to "now", which would be a lie. */
-export function gitLastModified(contentPath: string): Date | null {
-  if (cache.has(contentPath)) return cache.get(contentPath)!;
-
-  let result: Date | null = null;
-  const absolute = path.resolve(process.cwd(), contentPath);
-
-  if (existsSync(absolute) && hasGitHistory()) {
-    try {
-      const iso = execFileSync('git', [
-        'log', '-1', '--format=%cI',
-        '--invert-grep', `--grep=^${KEEP_DATES_TRAILER}$`,
-        '--', absolute,
-      ], {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-      }).trim();
-      if (iso) result = new Date(iso);
-    } catch {
-      /* Not a git checkout, or git is unavailable. Both are fine. */
+/**
+ * The last commit of every file under the site, read in one pass.
+ *
+ * One `git log` per page cost 40 of the 107 seconds of a build of 948 pages (2026-12-26): each one
+ * walks the history again. Newest first, so the first date seen for a file is its last commit.
+ * `--no-renames` also keeps git from downloading file contents after a blobless fetch.
+ */
+let dates: Map<string, Date> | undefined;
+function commitDates(): Map<string, Date> {
+  if (dates) return dates;
+  dates = new Map();
+  if (!hasGitHistory()) return dates;
+  const git = (...args: string[]) =>
+    execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1024 ** 3 });
+  try {
+    const root = git('rev-parse', '--show-cdup').trim();
+    const log = git(
+      'log', '-z', '--name-only', '--no-renames', '--format=%x01%cI',
+      '--invert-grep', `--grep=^${KEEP_DATES_TRAILER}$`,
+      '--', '.',
+    );
+    for (const commit of log.split('\x01').slice(1)) {
+      const [iso, ...files] = commit.split(/[\0\n]+/).filter(Boolean);
+      for (const file of files) {
+        const absolute = path.resolve(process.cwd(), root, file);
+        if (!dates.has(absolute)) dates.set(absolute, new Date(iso!));
+      }
     }
+  } catch {
+    /* Not a git checkout, or git is unavailable. Both are fine. */
   }
+  return dates;
+}
 
-  cache.set(contentPath, result);
-  return result;
+/** Falls back to null, never to "now", which would be a lie. */
+export function gitLastModified(contentPath: string): Date | null {
+  const absolute = path.resolve(process.cwd(), contentPath);
+  return existsSync(absolute) ? commitDates().get(absolute) ?? null : null;
 }
 
 /** The date to publish for an entry, in precedence order. */
