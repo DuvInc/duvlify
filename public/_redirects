@@ -24,3 +24,7 @@
 # outlives the reason it was added.
 /sitemap_index.xml  /sitemap.xml  301
 /sitemap-index.xml  /sitemap.xml  301
+
+# Asked for by name, whatever the page's <link rel="icon"> says: 23 times a week
+# on this site, each one answered with the 404 page.
+/favicon.ico  /favicon.svg  301

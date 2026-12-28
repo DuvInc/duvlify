@@ -200,3 +200,26 @@ test('the highlight marks what a question is about, not the words it is made of'
   assert.deepEqual(highlightTerms('how to'), ['how', 'to']);
   assert.deepEqual(highlightTerms('  '), []);
 });
+
+test('the first letters of the last word already answer', () => {
+  /* "client po" said "No results" where "client por" had twenty (docs.softr.io, 2026-12-19). */
+  const docs = {
+    quick: [],
+    pages: [
+      page('/portal', 'Client portal', 'Guides', 'Give each client a portal.', [{ t: 'Open the portal.' }]),
+      page('/support', 'Client support', 'Guides', 'Answer a client.', [{ t: 'Support your clients.' }]),
+      page('/ai', 'Ask AI', 'Guides', 'An assistant.', [{ t: 'It uses AI.' }]),
+      page('/air', 'Air travel', 'Guides', 'Fly.', [{ t: 'Aim for the airport.' }]),
+    ],
+  };
+  const found = query => rank(docs, query).map(hit => hit.href);
+  assert.deepEqual(found('client po'), ['/portal'], 'a word is matched from its start, never from its middle');
+  assert.deepEqual(found('client p'), ['/portal']);
+  assert.equal(found('po')[0], '/portal');
+  assert.deepEqual(found('ai'), ['/ai'], 'a word this site uses is that word');
+  assert.deepEqual(found('zz'), []);
+});
+
+test('what an agent asks is a finished question: its last word is never stretched', () => {
+  assert.deepEqual(passages(docs, 'de').map(hit => hit.page.h), []);
+});

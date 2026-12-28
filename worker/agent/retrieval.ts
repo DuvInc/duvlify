@@ -1,3 +1,4 @@
+import { withDeadline } from './deadline';
 import { agents, site } from '../../src/docs.config';
 import { passages, type Page } from '../../src/scripts/search-rank';
 import type { Env } from './corpus';
@@ -45,28 +46,24 @@ interface SearchIndex {
   pages: Page[];
 }
 
-let indexCache: Promise<SearchIndex | null> | null = null;
+/* The value once read, never the read in flight: see corpus.ts. */
+let indexCache: SearchIndex | null = null;
 
-function loadSearchIndex(env: Env, origin: string): Promise<SearchIndex | null> {
-  indexCache ??= env.ASSETS.fetch(new URL('/search-index.json', origin))
-    .then(response => {
-      if (!response.ok) throw new Error(`search-index.json: ${response.status}`);
-      return response.json() as Promise<SearchIndex>;
-    })
-    .catch(error => {
-      /* Clear the slot before rethrowing. Caching the failure would disable
-         search for the life of the isolate over one transient read. */
-      indexCache = null;
-      throw error;
-    });
-  /*
-   * Swallowed so a broken index degrades to "no results" rather than a 500 —
-   * but never silently. This is the only retrieval path the open-source
-   * template ever uses, so an unreadable search-index.json here would turn
-   * every query on every deployment into a polite "nothing matched", which is
-   * indistinguishable from an empty corpus and would sit unnoticed.
-   */
-  return indexCache.catch(error => {
+async function loadSearchIndex(env: Env, origin: string): Promise<SearchIndex | null> {
+  if (indexCache) return indexCache;
+  try {
+    const response = await env.ASSETS.fetch(new URL('/search-index.json', origin));
+    if (!response.ok) throw new Error(`search-index.json: ${response.status}`);
+    return (indexCache = (await response.json()) as SearchIndex);
+  } catch (error) {
+    /*
+     * Swallowed so a broken index degrades to "no results" rather than a 500 —
+     * but never silently, and never kept. This is the only retrieval path the
+     * open-source template ever uses, so an unreadable search-index.json here
+     * would turn every query on every deployment into a polite "nothing
+     * matched", which is indistinguishable from an empty corpus and would sit
+     * unnoticed.
+     */
     console.log(
       JSON.stringify({
         event: 'lexical-index-unavailable',
@@ -74,7 +71,7 @@ function loadSearchIndex(env: Env, origin: string): Promise<SearchIndex | null> 
       }),
     );
     return null;
-  });
+  }
 }
 
 /**
@@ -258,6 +255,17 @@ async function aiSearch(env: Env, query: string, limit: number, keep?: Keep): Pr
 }
 
 /**
+ * How long a search waits for AI Search before the lexical ranking answers
+ * alone.
+ *
+ * Measured on this instance (2026-12-28, 24 fresh queries): half answer within
+ * 2.1 s and nine in ten within 2.6 s, but the logs hold single searches of 5 s.
+ * Past this point the service is having a bad moment, and an agent is better
+ * served by the local ranking now than by a slightly better order later.
+ */
+const AI_SEARCH_DEADLINE_MS = 3000;
+
+/**
  * Ordered passages, best first. The ordering is the whole ranking signal — no
  * score is returned, because neither backend produces one an agent could
  * interpret, and an uninterpretable number invites false confidence.
@@ -293,7 +301,7 @@ export async function retrieve(
       /* Both rankings, fused (see fusePages). The lexical one is a local scoring pass over
          the search index, so it costs no extra request. */
       const [semantic, lexicalPassages] = await Promise.all([
-        aiSearch(env, query, limit, keep),
+        withDeadline(aiSearch(env, query, limit, keep), AI_SEARCH_DEADLINE_MS),
         lexical(env, origin, query, limit, keep).catch(() => [] as Passage[]),
       ]);
       if (!semantic.passages.length) {

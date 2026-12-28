@@ -5,7 +5,7 @@
  * `moderate` means a link held under the pointer for a moment, or pressed: the
  * browser builds the page in the background, so the click shows it at once
  * instead of fetching, parsing and painting it then. Chromium does this; other
- * browsers ignore the script, and a click there is the ordinary navigation.
+ * browsers ignore the rule, and scripts/prefetch.ts loads the page ahead there.
  *
  * Only pages of this site: anything outside the base path (the product's app,
  * its sign-in), and the files the site serves next to its pages (Markdown
@@ -17,13 +17,14 @@
  * tracker does; a fork adding another must check it does too.
  */
 import { withBase } from '../docs.config';
+import { NOT_AHEAD } from '../lib/page-links';
 
 const rules = {
   prerender: [{
     where: {
       and: [
         { href_matches: `${withBase('/').replace(/\/$/, '')}/*` },
-        { not: { selector_matches: 'a[href$=".md"], a[href$=".txt"], a[href$=".json"], a[href$=".xml"], a[href$=".yaml"], a[download], a[target="_blank"], a[rel~="nofollow"], [data-no-prerender], [data-no-prerender] a' } },
+        { not: { selector_matches: NOT_AHEAD } },
       ],
     },
     eagerness: 'moderate',

@@ -142,6 +142,7 @@ paraphrased questions. To set it up:
 If the binding is missing at runtime, the Worker falls back to `lexical`
 instead of failing. A half-finished setup should return slightly worse
 answers, not a 500 error.
+It does the same when AI Search has not answered within 3 seconds.
 
 ### The index is reconciled, not just filled
 

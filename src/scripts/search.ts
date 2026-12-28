@@ -17,6 +17,9 @@ import { methodChipLabel } from '../lib/method-label';
 
 const MAX_RESULTS = 20;
 
+/** A ranking this quick can run on every keystroke without a dropped frame. */
+const FRAME_MS = 12;
+
 /**
  * The ranking module, fetched with the index rather than bundled with every
  * page.
@@ -56,6 +59,8 @@ export function initSearch(indexUrl: string) {
   let ranking: typeof import('./search-rank') | null = null;
   let loading: Promise<Index | null> | null = null;
   let activeIndex = -1;
+  /** What the last ranking took on this device, in milliseconds. */
+  let rankingCost = Infinity;
 
   const items = () => $$<HTMLAnchorElement>('[data-search-item]', results);
 
@@ -123,7 +128,9 @@ export function initSearch(indexUrl: string) {
       paint('Quick links', (index.quick ?? []).map(link => row(link.h, link.t, link.s, [], link.k ?? 'page', link.m)));
       return;
     }
+    const started = performance.now();
     const hits = ranking.rank(index, query, MAX_RESULTS);
+    rankingCost = performance.now() - started;
     if (!hits.length) {
       message(`No results for <strong>${escapeHtml(query)}</strong>.`);
       return;
@@ -140,6 +147,19 @@ export function initSearch(indexUrl: string) {
     );
   };
 
+  /**
+   * Ranks twice before the reader types. The first ranking also prepares the
+   * index, several times the cost of the next ones, and would otherwise sit under
+   * the first letter. The second tells whether this device can follow the typing.
+   */
+  const warmUp = () => {
+    if (!index || !ranking) return;
+    ranking.rank(index, 'a', 1);
+    const started = performance.now();
+    ranking.rank(index, 'a', 1);
+    rankingCost = performance.now() - started;
+  };
+
   const load = () => {
     loading ??= Promise.all([
       fetch(indexUrl)
@@ -150,7 +170,10 @@ export function initSearch(indexUrl: string) {
       index = loaded;
       ranking = module;
       if (!index || !ranking) message('Search is unavailable right now.');
-      else render();
+      else {
+        render();
+        setTimeout(warmUp, 0);
+      }
       return index;
     });
     return loading;
@@ -190,11 +213,14 @@ export function initSearch(indexUrl: string) {
   });
 
   /* Ranking the whole index takes tens of milliseconds on a site of a few
-     hundred pages (docs.softr.io): wait for a pause in typing rather than rank
-     every keystroke. */
+     hundred pages (docs.softr.io), more on a phone: there, wait for a pause in
+     typing rather than rank every keystroke. Where it fits in a frame the wait
+     was the whole delay, so the results follow the letters. */
   let typing: number | undefined;
   input.addEventListener('input', () => {
     clearTimeout(typing);
+    typing = undefined;
+    if (rankingCost <= FRAME_MS) return render();
     typing = window.setTimeout(() => { typing = undefined; render(); }, 80);
   });
   input.addEventListener('keydown', event => {
