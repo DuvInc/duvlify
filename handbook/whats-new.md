@@ -7,10 +7,11 @@ updated: "2026-12-28"
 
 # What's New
 
-## December 28, 2026: Faster clicks in Safari, and search that answers from the first letter
+## December 28, 2026: Faster taps in Safari, and search that answers from the first letter
 
-- Safari and Firefox now ask for a page as you reach for its link, as Chrome
-  already did. Put `data-no-prerender` on a link or a block to opt it out.
+- On an iPhone, a page starts loading as the finger lands on its link.
+- A link loads ahead once, where Chrome used to ask for the page twice. Put
+  `data-no-prerender` on a link or a block to opt it out in every browser.
 - The search box answers as you type instead of waiting for a pause, and the
   first letters of a word already find pages. "client po" used to say "No
   results".
@@ -19,6 +20,8 @@ updated: "2026-12-28"
   lexical ranking.
   See [Retrieval](/agents/retrieval).
 - `/favicon.ico` leads to your icon.
+- Wide tables scroll from the keyboard in Safari. Code colors, comments
+  included, and badges are easier to read in both themes.
 
 ## December 22, 2026: Figures share one scale of text
 

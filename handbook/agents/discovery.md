@@ -2,7 +2,7 @@
 title: "Discoverability"
 description: "How an agent finds these surfaces without being told: the API catalog, DNS-based discovery, an agent-skills index, and the places people actually look."
 canonical: "https://duvlify.dev/agents/discovery"
-updated: "2026-08-18"
+updated: "2026-12-28"
 ---
 
 # Discoverability
@@ -12,7 +12,7 @@ endpoint in the places agents actually look: the `## Optional` section of
 `llms.txt`, a comment block in `robots.txt`, and `Link` headers on every
 page.
 
-### `/.well-known/api-catalog`
+## `/.well-known/api-catalog`
 
 The Worker serves two more well-known URIs, both defined relative to the
 origin: `/.well-known/mcp.json` (with the server-card spelling beside it) and
@@ -58,7 +58,7 @@ there is no first entry. With `agents.http` off, there is no second one. The
 `<head>` advertises the catalog with `rel="api-catalog"`, and only on a root
 deployment; see the subpath note below.
 
-### DNS-based discovery, if you own the zone
+## DNS-based discovery, if you own the zone
 
 Everything described above needs a fetch before an agent learns anything.
 DNS-AID
@@ -97,7 +97,7 @@ Cloudflare, not to you. This is why an audit run against a preview
 deployment reports DNS-AID as unvalidated no matter what you do. Attach your
 own domain first.
 
-### An agent-skills index, if you have skills to publish
+## An agent-skills index, if you have skills to publish
 
 [Cloudflare's Agent Skills Discovery RFC](https://github.com/cloudflare/agent-skills-discovery-rfc)
 defines `/.well-known/agent-skills/index.json`. This file is a catalogue of
@@ -137,7 +137,7 @@ matching on the next edit. Second, because the index lives under
 Worker, reading the built file, rather than as a static asset. Otherwise a
 subpath deployment will publish it at a path no client looks at.
 
-### And in the places people look
+## And in the places people look
 
 All of the above is invisible to a reader who has to paste a URL into
 Claude or Cursor, and that reader is the one who actually does it. So
