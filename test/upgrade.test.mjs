@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -266,6 +266,40 @@ test('a file of the site that Git ignores is not written over', () => {
   write(site, { 'src/styles/custom.css': 'mine\n' });
   assert.equal(upgrade(site).status, 0);
   assert.equal(read(site, 'src/styles/custom.css'), 'mine\n');
+
+  const others = copy();
+  writeFileSync(path.join(others, '.git/info/exclude'), 'node_modules\nduvlify.json\nsrc/new\n');
+  symlinkSync('elsewhere', path.join(others, 'src/new'));
+  writeFileSync(path.join(others, 'duvlify.json'), 'mine\n');
+  git(engine, 'switch', '-qc', 'folder', versions[2]);
+  write(engine, { 'src/new/file.ts': 'new\n' });
+  save(engine);
+  git(engine, 'switch', '-q', 'main');
+  const { output } = upgrade(others, '--to', 'folder');
+  assert.match(output, /not in Git[^]*src\/new\nduvlify\.json/);
+  assert.equal(read(others, 'duvlify.json'), 'mine\n');
+  assert.ok(lstatSync(path.join(others, 'src/new')).isSymbolicLink());
+});
+
+test('an operation underway in Git is not given up with the upgrade', () => {
+  const site = copy();
+  git(site, 'switch', '-qc', 'other');
+  write(site, { 'content/index.mdx': 'theirs\n' });
+  save(site);
+  git(site, 'switch', '-q', 'main');
+  git(site, 'update-ref', 'CHERRY_PICK_HEAD', 'other');
+  assert.match(upgrade(site).output, /operation underway/);
+  assert.equal(branchOf(site), 'main');
+});
+
+test('a preview from a remote of the site moves none of its references', () => {
+  const site = path.join(root, `site-${(count += 1)}`);
+  git(root, 'clone', '-q', engine, site);
+  git(site, 'reset', '-q', '--hard', versions[0]);
+  git(site, 'update-ref', 'refs/remotes/origin/main', versions[0]);
+  const before = refsOf(site);
+  spawnSync(process.execPath, [COMMAND, '--from', 'origin', '--dry-run'], { cwd: site, env });
+  assert.equal(refsOf(site), before);
 });
 
 test('a file the site put back to an older version is an edit, when the history says so', () => {
@@ -308,6 +342,10 @@ test('a version that only changes what is compared by hand is said, once', () =>
   assert.equal(status, 0, output);
   assert.match(output, /to compare by hand\n {2}wrangler\.jsonc/);
   assert.match(upgrade(site, '--to', 'settings').output, /Up to date/);
+
+  const bare = copy({ version: 2, record: true });
+  rmSync(path.join(bare, 'node_modules'), { recursive: true });
+  assert.match(upgrade(bare, '--to', 'settings').output, /New settings were not looked for/);
 });
 
 test('styles held back are followed up, even those the engine drops, and a merged branch stops nothing', () => {
@@ -381,9 +419,9 @@ test('package.json is merged by key: the site keeps its name, its commands and i
   });
   assert.deepEqual(kept, ['build: mine && a, where Duvlify has a2', 'zod: 5.0.0, where Duvlify has 4.6.0']);
 
-  const local = { dependencies: { astro: 'file:../astro', zod: 'workspace:*', unused: '1.5.0' } };
+  const local = { dependencies: { astro: '1astro/astro', zod: 'workspace:*', unused: '1.5.0' } };
   const second = mergePackage(base, local, { dependencies: { astro: '7.10.0', zod: '4.6.0', unused: '2.0.0' } });
-  assert.deepEqual(second.merged.dependencies, { astro: 'file:../astro', unused: '2.0.0', zod: 'workspace:*' });
+  assert.deepEqual(second.merged.dependencies, { astro: '1astro/astro', unused: '2.0.0', zod: 'workspace:*' });
   assert.equal(second.kept.length, 2);
   assert.deepEqual(second.moved, ['unused: 1.5.0, now 2.0.0']);
 });

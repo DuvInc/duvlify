@@ -59,7 +59,7 @@ const same = (a, b) => a?.blob === b?.blob && a?.mode === b?.mode;
 
 /* ── package.json ───────────────────────────────────────────────────────── */
 
-const isNumbered = version => /^[~^]?\d/.test(version);
+const isNumbered = version => /^[~^]?\d+(\.\d+)*(-[\w.-]+)?$/.test(version);
 const numbers = version => /\d+(?:\.\d+)*/.exec(version)[0].split('.').map(Number);
 const isNewer = (a, b) => {
   /* A folder, a repository, `workspace:*`: a choice, not a version to outdo. */
@@ -216,6 +216,22 @@ function closest(git, mine, versions, usual) {
   return best;
 }
 
+/**
+ * What Git would write over to create a file: the file itself, or a link or a
+ * file where a folder should be. Git spares what it does not follow, and not
+ * what it was told to ignore.
+ */
+function onDisk(cwd, file) {
+  const parts = file.split('/');
+  for (let depth = 1; depth <= parts.length; depth += 1) {
+    const name = parts.slice(0, depth).join('/');
+    const entry = lstatSync(path.join(cwd, name), { throwIfNoEntry: false });
+    if (!entry) return null;
+    if (depth === parts.length || !entry.isDirectory()) return name;
+  }
+  return null;
+}
+
 /** The files a merge would stop on, without touching the working tree. */
 function conflictsOf(git, base, incoming) {
   try {
@@ -268,13 +284,18 @@ export function plan({ cwd, from = UPSTREAM, to = 'main', keepStyles = false }) 
   const dirty = git(['status', '--porcelain', '--untracked-files=no']).trim();
   if (dirty) throw new Refusal(`Commit or stash your changes first:\n${dirty.split('\n').slice(0, 5).join('\n')}`);
 
+  /* Giving up on this upgrade would give up on that operation too. */
+  const underway = ['MERGE_HEAD', 'CHERRY_PICK_HEAD', 'REVERT_HEAD', 'sequencer', 'rebase-merge', 'rebase-apply']
+    .find(name => existsSync(git.line('rev-parse', '--path-format=absolute', '--git-path', name)));
+  if (underway) throw new Refusal(`Git has an operation underway (${underway}). Finish it or give it up first: git status says how.`);
+
   const source = /^[./]/.test(from) ? path.resolve(cwd, from) : from;
   /* Only long enough to read its name: the commits stay reachable by it, and no
      reference is left behind, whatever happens next. */
   const reference = `refs/duvlify/upgrade-${process.pid}`;
   let target;
   try {
-    git(['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--', source, `+${to}:${reference}`], { timeout: 180_000 });
+    git(['fetch', '--quiet', '--no-tags', '--no-write-fetch-head', '--refmap=', '--', source, `+${to}:${reference}`], { timeout: 180_000 });
     target = git.line('rev-parse', `${reference}^{commit}`);
   } catch (error) {
     throw new Refusal(`Could not read ${to} from ${source}.\n${String(error.stderr || error.message).trim()}`);
@@ -362,9 +383,10 @@ export function plan({ cwd, from = UPSTREAM, to = 'main', keepStyles = false }) 
         result.gone.push(file);
         continue;
       }
-      /* On the disk and not in Git, ignored perhaps: Git would write over it. */
-      if (lstatSync(path.join(cwd, file), { throwIfNoEntry: false })) {
-        if (!SITE.includes(file)) result.inTheWay.push(file);
+      const obstacle = onDisk(cwd, file);
+      if (obstacle) {
+        /* The site's own file, kept out of Git: it has it, nothing to bring. */
+        if (obstacle !== file || !SITE.includes(file)) result.inTheWay.push(obstacle);
         continue;
       }
       after.set(file, theirs);
@@ -397,8 +419,9 @@ export function plan({ cwd, from = UPSTREAM, to = 'main', keepStyles = false }) 
     result.changed.push(file);
   }
 
+  if (!site.has(RECORD) && onDisk(cwd, RECORD)) result.inTheWay.push(RECORD);
   if (result.inTheWay.length) {
-    throw new Refusal(`These files are not in Git, and Duvlify brings its own. Commit, move or delete them first:\n${result.inTheWay.join('\n')}`);
+    throw new Refusal(`These files are not in Git, and Duvlify brings its own. Commit, move or delete them first:\n${[...new Set(result.inTheWay)].join('\n')}`);
   }
 
   const store = content => git(['hash-object', '-w', '--stdin'], { input: content }).trim();
@@ -426,7 +449,7 @@ export function plan({ cwd, from = UPSTREAM, to = 'main', keepStyles = false }) 
   }
 
   for (const file of TO_COMPARE) {
-    if (site.has(file) && next.has(file) && !same(site.get(file), next.get(file)) && !same(treeOf(since).get(file), next.get(file))) result.compare.push(file);
+    if (next.has(file) && !same(site.get(file), next.get(file)) && !same(treeOf(since).get(file), next.get(file))) result.compare.push(file);
   }
 
   result.missingSettings = missingSettings(cwd, {
@@ -435,7 +458,8 @@ export function plan({ cwd, from = UPSTREAM, to = 'main', keepStyles = false }) 
     start: start && text(treeOf(start), CONFIG),
   });
 
-  result.isCurrent = !before.size && !after.size && !result.compare.length && !result.missingSettings?.length;
+  const nothingToSay = !result.compare.length && result.missingSettings?.length === 0;
+  result.isCurrent = !before.size && !after.size && (start === target || nothingToSay);
   const newRecord = { version: target, ...(Object.keys(result.held).length ? { held: result.held } : {}) };
   if (json(newRecord) !== text(site, RECORD)) {
     if (site.has(RECORD)) before.set(RECORD, site.get(RECORD));
