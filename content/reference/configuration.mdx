@@ -399,7 +399,7 @@ A site built on Duvlify holds a copy of the engine beside its own pages. One
 command brings that copy up to the current version:
 
 ```bash
-npm run upgrade -- --dry-run   # says what would change, touches nothing
+npm run upgrade -- --dry-run   # says what would change, and stops there
 npm run upgrade                # does it, on a branch of its own
 ```
 
@@ -411,10 +411,11 @@ repository. Commit your work first.
 | `content/`, `handbook/` | `src/`: components, styles, search, pages |
 | `src/docs.config.ts`, `src/openapi.config.ts` | `worker/`: the MCP server, agent search, headers |
 | `src/styles/custom.css`, `src/logo.svg` | `scripts/`, `test/`, `astro.config.ts` |
-| `wrangler.jsonc`, `.env`, your images | `public/_headers`, `public/icons/` |
+| `wrangler.jsonc`, `.env`, your images | `public/_headers`, `public/icons/languages/` |
 
 `package.json` is merged entry by entry. Your name, your commands and your own
-packages stay, and a package you hold at a newer version is not moved back.
+packages stay. A package you hold at a newer version, or from a folder or a
+repository, is not replaced. The summary names each one you had changed.
 
 ### What happens to your own changes
 
@@ -424,7 +425,7 @@ it is now.
 - **You never edited it.** The new version replaces it.
 - **You edited other lines.** Your edit and the new lines are both kept.
 - **You edited the same lines.** Git marks a conflict, and you choose. Then
-  `git add -A && git cherry-pick --continue`.
+  `git add -u && git cherry-pick --continue`.
 - **You deleted it.** It stays deleted.
 
 To give up at any point, run the command it printed: your branch was never

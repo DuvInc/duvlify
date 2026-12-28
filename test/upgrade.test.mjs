@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -87,6 +87,7 @@ before(() => {
     'wrangler.jsonc': '{ "name": "engine", "observability": {} }\n',
     'content/whats-new.mdx': '<Update label="May 3" title="Third">\n<Update label="May 1" title="First">\n',
   });
+  chmodSync(path.join(engine, 'scripts/check.mjs'), 0o755);
   versions.push(save(engine));
 });
 after(() => rmSync(root, { recursive: true, force: true }));
@@ -175,7 +176,7 @@ test('an edit of the same lines is a conflict, resolved or given up with Git', (
 
   upgrade(site);
   write(site, { 'src/components/Tabs.astro': lines([10, 'both']) });
-  git(site, 'add', '-A');
+  git(site, 'add', '-u');
   git(site, '-c', 'core.editor=true', 'cherry-pick', '--continue');
   const again = upgrade(site);
   assert.match(again.output, /Up to date/);
@@ -259,20 +260,94 @@ test('--keep-styles holds the styles back, and a later upgrade brings them whole
   assert.deepEqual(JSON.parse(read(site, 'duvlify.json')), { version: versions[2] });
 });
 
+test('a file of the site that Git ignores is not written over', () => {
+  const site = copy();
+  writeFileSync(path.join(site, '.git/info/exclude'), 'node_modules\ncustom.css\n');
+  write(site, { 'src/styles/custom.css': 'mine\n' });
+  assert.equal(upgrade(site).status, 0);
+  assert.equal(read(site, 'src/styles/custom.css'), 'mine\n');
+});
+
+test('a file the site put back to an older version is an edit, when the history says so', () => {
+  const site = path.join(root, `site-${(count += 1)}`);
+  git(root, 'clone', '-q', engine, site);
+  git(site, 'reset', '-q', '--hard', versions[1]);
+  write(site, { 'src/components/Card.astro': lines() });
+  save(site);
+  assert.equal(upgrade(site).status, 0);
+  assert.equal(read(site, 'src/components/Card.astro'), lines([20, 'third version']), 'line 2 stays as the site put it back');
+});
+
+test('the right to run a script follows the engine, and that of the site is kept', () => {
+  const site = copy({ record: true });
+  chmodSync(path.join(site, 'worker/index.ts'), 0o755);
+  save(site);
+  assert.equal(upgrade(site).status, 0);
+  assert.match(git(site, 'ls-files', '-s', 'worker/index.ts'), /^100755/);
+  assert.match(git(site, 'ls-files', '-s', 'scripts/check.mjs'), /^100755/);
+});
+
+test('settling a conflict takes in nothing else', () => {
+  const site = copy({ files: { 'src/components/Tabs.astro': lines([10, 'mine']) } });
+  write(site, { 'content/draft.mdx': 'draft\n' });
+  const { output } = upgrade(site);
+  write(site, { 'src/components/Tabs.astro': lines([10, 'both']) });
+  assert.match(output, /git add -u && git cherry-pick --continue/);
+  git(site, 'add', '-u');
+  git(site, '-c', 'core.editor=true', 'cherry-pick', '--continue');
+  assert.equal(git(site, 'status', '--porcelain'), '?? content/draft.mdx');
+});
+
+test('a version that only changes what is compared by hand is said, once', () => {
+  const site = copy({ version: 2, record: true });
+  git(engine, 'switch', '-qc', 'settings', versions[2]);
+  write(engine, { 'wrangler.jsonc': '{ "name": "engine", "limits": {} }\n' });
+  save(engine);
+  git(engine, 'switch', '-q', 'main');
+  const { status, output } = upgrade(site, '--to', 'settings');
+  assert.equal(status, 0, output);
+  assert.match(output, /to compare by hand\n {2}wrangler\.jsonc/);
+  assert.match(upgrade(site, '--to', 'settings').output, /Up to date/);
+});
+
+test('styles held back are followed up, even those the engine drops, and a merged branch stops nothing', () => {
+  const site = copy();
+  upgrade(site, '--keep-styles');
+  git(site, 'switch', '-q', 'main');
+  git(site, 'merge', '-q', '--ff-only', `duvlify-${versions[2].slice(0, 7)}`);
+  git(engine, 'switch', '-qc', 'dropped', versions[2]);
+  write(engine, { 'src/styles/tokens.css': null });
+  save(engine);
+  git(engine, 'switch', '-q', 'main');
+  assert.equal(upgrade(site).status, 0);
+  assert.equal(branchOf(site), `duvlify-${versions[2].slice(0, 7)}-2`);
+  git(site, 'switch', '-q', 'main');
+  assert.equal(upgrade(site, '--to', 'dropped').status, 0);
+  assert.ok(!existsSync(path.join(site, 'src/styles/tokens.css')));
+});
+
 test('it refuses, and changes nothing, when it cannot be undone or understood', () => {
   const dirty = copy();
   write(dirty, { 'content/index.mdx': 'half written\n' });
   assert.match(upgrade(dirty).output, /Commit or stash/);
   assert.equal(read(dirty, 'content/index.mdx'), 'half written\n');
 
-  const inTheWay = copy();
+  /* With a conflict on top: the refusal comes first, and no conflict is announced. */
+  const inTheWay = copy({ files: { 'src/components/Tabs.astro': lines([10, 'mine']) } });
   write(inTheWay, { 'src/components/New.astro': 'not committed\n' });
+  const before = refsOf(inTheWay);
   const refused = upgrade(inTheWay);
   assert.equal(refused.status, 1);
-  assert.match(refused.output, /everything is back as it was/);
+  assert.match(refused.output, /not in Git[^]*src\/components\/New\.astro/);
   assert.equal(branchOf(inTheWay), 'main');
-  assert.equal(git(inTheWay, 'branch', '--list', 'duvlify-*'), '');
+  assert.equal(refsOf(inTheWay), before);
   assert.equal(read(inTheWay, 'src/components/New.astro'), 'not committed\n');
+
+  const hooked = copy();
+  writeFileSync(path.join(hooked, '.git/hooks/post-checkout'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  assert.match(upgrade(hooked).output, /back on main/);
+  assert.equal(branchOf(hooked), 'main');
+  assert.equal(refsOf(hooked).split('\n').length, 1);
 
   assert.match(upgrade(copy({ files: { 'duvlify.json': 'not json' } })).output, /holds no version/);
   assert.match(upgrade(copy({ files: { 'duvlify.json': { version: 'a'.repeat(40) } } })).output, /is not a version found in/);
@@ -304,7 +379,13 @@ test('package.json is merged by key: the site keeps its name, its commands and i
     devDependencies: {},
     overrides: { ws: '^8' },
   });
-  assert.deepEqual(kept, ['scripts.build']);
+  assert.deepEqual(kept, ['build: mine && a, where Duvlify has a2', 'zod: 5.0.0, where Duvlify has 4.6.0']);
+
+  const local = { dependencies: { astro: 'file:../astro', zod: 'workspace:*', unused: '1.5.0' } };
+  const second = mergePackage(base, local, { dependencies: { astro: '7.10.0', zod: '4.6.0', unused: '2.0.0' } });
+  assert.deepEqual(second.merged.dependencies, { astro: 'file:../astro', unused: '2.0.0', zod: 'workspace:*' });
+  assert.equal(second.kept.length, 2);
+  assert.deepEqual(second.moved, ['unused: 1.5.0, now 2.0.0']);
 });
 
 test('settings are named without reading lists as settings', () => {
