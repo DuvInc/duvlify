@@ -2,7 +2,7 @@
 title: "Theming"
 description: "Accent, font, and radius are one line each in docs.config.ts, and the neutral palette derives from a single background colour."
 canonical: "https://duvlify.dev/reference/theming"
-updated: "2026-11-18"
+updated: "2026-12-28"
 ---
 
 # Theming
@@ -64,11 +64,15 @@ Leaving both `''` keeps the default, `accent.base` over `accent.contrast`.
 
 ## Changing the page background
 
-`--bg` in
-[`src/styles/tokens.css`](https://github.com/DuvInc/duvlify/blob/main/src/styles/tokens.css)
-is the one colour a site most often wants to move, for example to a light
-grey canvas that matches a marketing site. Change only this value. The raised
-surfaces follow it automatically.
+`--bg` is the one colour a site most often wants to move, for example to a light
+grey canvas that matches a marketing site. Set it in
+[`src/styles/custom.css`](#your-own-styles), once per colour mode. Change only
+this value. The raised surfaces follow it automatically.
+
+```css
+:root { --bg: #f5f5f5; }
+:root[data-theme="dark"] { --bg: #101010; }
+```
 
 `--surface-2` (hover) and `--surface-active` (the current item) are not fixed
 colours. Each is `--bg` mixed a measured distance toward `--text` in OKLab.
@@ -150,6 +154,12 @@ The gap is drawn inside each row, as a transparent edge the background stops
 at. The pointer never crosses a strip between two rows that hovers nothing,
 which a margin would leave. Set `rowGap` to `0px` to let highlights touch.
 
+## Your own styles
+
+`src/styles/custom.css` is yours. It is loaded last, so a rule there wins over
+the same rule of the engine, and `npm run upgrade` never touches it. The engine's
+own stylesheets change with each version: an edit there can become a conflict.
+
 ## Where the rest lives
 
 The neutral palette and the component styling are in
@@ -159,5 +169,5 @@ and
 The site designs both colour modes directly, rather than deriving one mode
 from the other by inversion.
 
-If you find yourself editing a stylesheet to change a brand value, treat that
+If you find yourself writing a style to change a brand value, treat that
 as a gap in the `theme` block, not something to work around.

@@ -2,7 +2,7 @@
 title: "Configuration"
 description: "Configure identity, search, theme, navigation, redirects, and agent access from src/docs.config.ts."
 canonical: "https://duvlify.dev/reference/configuration"
-updated: "2026-12-25"
+updated: "2026-12-28"
 ---
 
 # Configuration
@@ -396,31 +396,83 @@ grep -ril 'duvlify\|duvinc' . --exclude-dir=node_modules --exclude-dir=dist \
 > typeface, which carry their own attribution terms and are served to your
 > readers whether or not you credit them, so it applies to your deployment too.
 
-## Keeping a fork up to date
+## Keeping your site up to date
 
-A site built on Duvlify is a fork: its `src/`, `worker/` and `test/` come from
-here, and it improves when this repository does. There is no upgrade command.
-What worked for a 360-page fork:
+A site built on Duvlify holds a copy of the engine beside its own pages. One
+command brings that copy up to the current version:
 
-- **Record the upstream commit you synced to**, in the sync's commit message
-  (`port Duvlify engine <from>..<to>`). The next sync starts from it.
-- **Fetch upstream into your repository** before merging, so Git has both
-  histories: `git fetch <duvlify clone> +refs/heads/main:refs/remotes/duvlify/main`.
-  A plain `git apply -3` of the upstream diff fails with "repository lacks the
-  necessary blob", then rejects whole files.
-- **Merge file by file** with `git merge-file -p --diff3 <yours> <base> <upstream>`.
-  The engine is `src/` (except the values in `docs.config.ts` and
-  `openapi.config.ts`), `worker/`, `scripts/`, `test/` and `astro.config.ts`.
-  `content/`, `handbook/`, `public/` assets and the names in `wrangler.jsonc`
-  are yours.
-- **Mark your own changes** in engine files with a comment naming your site.
-  On a conflict, upstream wins outside those marks.
-- **Take upstream whole when both sides built the same thing.** A line-level
-  merge of two versions of one feature duplicates functions. Copy the upstream
-  file, then re-add your marked blocks.
-- **Prove it on the build.** `npm test` passes, and on a preview version each
-  generated file (`/openapi.json`, `/llms.txt`, `/updates.xml`) answers with
-  its headers exactly once.
+```bash
+npm run upgrade -- --dry-run   # says what would change, touches nothing
+npm run upgrade                # does it, on a branch of its own
+```
+
+It works on a clone, a fork or a template, and in a folder of a larger
+repository. Commit your work first.
+
+| Yours, never touched                          | The engine, brought up to date                   |
+| --------------------------------------------- | ------------------------------------------------ |
+| `content/`, `handbook/`                       | `src/`: components, styles, search, pages        |
+| `src/docs.config.ts`, `src/openapi.config.ts` | `worker/`: the MCP server, agent search, headers |
+| `src/styles/custom.css`, `src/logo.svg`       | `scripts/`, `test/`, `astro.config.ts`           |
+| `wrangler.jsonc`, `.env`, your images         | `public/_headers`, `public/icons/`               |
+
+`package.json` is merged entry by entry. Your name, your commands and your own
+packages stay, and a package you hold at a newer version is not moved back.
+
+### What happens to your own changes
+
+Each engine file is compared three ways: as you received it, as you have it, as
+it is now.
+
+- **You never edited it.** The new version replaces it.
+- **You edited other lines.** Your edit and the new lines are both kept.
+- **You edited the same lines.** Git marks a conflict, and you choose. Then
+  `git add -A && git cherry-pick --continue`.
+- **You deleted it.** It stays deleted.
+
+To give up at any point, run the command it printed: your branch was never
+touched.
+
+Before you merge, run `npm install && npm test`, then look at the site. The
+summary lists apart the files whose effect is visible.
+
+### Fewer conflicts next time
+
+- Put your styles in `src/styles/custom.css`, not in the engine's stylesheets.
+  See [Theming](/reference/theming#your-own-styles).
+- When both sides built the same thing, take the engine's file whole and add
+  your part again. Two versions merged line by line leave functions and tests
+  written twice.
+
+### The first upgrade
+
+The command writes `duvlify.json`, the version you are on. Commit it, and the
+next upgrade starts from there.
+
+A site older than the command has neither it nor the record. Fetch the script once, from the
+folder of your site:
+
+```bash
+git fetch https://github.com/DuvInc/duvlify.git main
+git show FETCH_HEAD:scripts/upgrade.mjs > /tmp/upgrade.mjs
+node /tmp/upgrade.mjs --dry-run
+```
+
+Without a record, it finds the version of each file by comparing it with every
+version published. Expect more conflicts that time, above all if you copied
+updates by hand. It also lists the files you edited that it left alone. If you had
+deleted a file of `src/` or `worker/`, it comes back: delete it again.
+
+### Options
+
+| Option             | Effect                                                                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--dry-run`        | Prints the summary and stops.                                                                                                               |
+| `--keep-styles`    | Leaves the engine's stylesheets as you have them. A new component may then lack its style. The next upgrade without the option brings them. |
+| `--to <version>`   | Goes to a tag, a branch or a full commit hash instead of `main`.                                                                            |
+| `--from <address>` | Reads Duvlify from another repository or folder.                                                                                            |
+
+The command needs Git 2.40 or later.
 
 ## Secrets
 
