@@ -30,7 +30,7 @@ if (date) dates.add(date);
       : <span class="update-label">{label}</span>)}
   </div>
   <div class="update-content" id={anchor}>
-    {title && <h3>{title}</h3>}
+    {title && <h2>{title}</h2>}
     {description && <p class="update-description">{description}</p>}
     {tags.length > 0 && (
       <div class="update-tags">{tags.map(tag => <Badge size="sm">{tag}</Badge>)}</div>

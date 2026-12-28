@@ -20,7 +20,10 @@ const { caption } = Astro.props;
 
 const html = (await Astro.slots.render('default')) ?? '';
 const start = html.indexOf('<li class="pin"');
-const image = start === -1 ? html : html.slice(0, start);
+/* MDX may wrap the image and the zones in one paragraph. The list keeps the
+   zones alone, and the image takes the paragraph's two ends. */
+const end = html.lastIndexOf('</li>') + '</li>'.length;
+const image = start === -1 ? html : html.slice(0, start) + html.slice(end);
 const size = (name: string) => cssNumber(image.match(new RegExp(`<img[^>]*\\s${name}="([\\d.]+)"`))?.[1], 1, 20000);
 const width = size('width');
 const height = size('height');
@@ -33,7 +36,7 @@ const cap = cssNumber(image.match(/max-width:\s*min\((\d+)px/)?.[1], 1, 20000);
 <figure class="pins-figure">
   <div class="pins" style={`--ratio:${height / width};${cap ? `max-width:${cap}px` : ''}`}>
     <div class="pins-image"><Fragment set:html={image} /></div>
-    <ol class="pins-list"><Fragment set:html={html.slice(start)} /></ol>
+    <ol class="pins-list"><Fragment set:html={html.slice(start, end)} /></ol>
   </div>
   {caption && <figcaption>{caption}</figcaption>}
 </figure>

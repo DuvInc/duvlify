@@ -394,7 +394,7 @@
 .badge.blue, .badge.green, .badge.yellow, .badge.warning,
 .badge.orange, .badge.red, .badge.danger, .badge.purple {
   background: color-mix(in srgb, var(--badge-color) 14%, transparent);
-  color: color-mix(in srgb, var(--badge-color) 78%, var(--c-title));
+  color: color-mix(in srgb, var(--badge-color) 62%, var(--c-title));
 }
 /*
  * `white` and `surface` name a chrome rather than a hue: an outlined chip that
@@ -1206,7 +1206,7 @@ details[open] > summary .disclosure-caret { transform: rotate(90deg) }
   font-weight: 500;
 }
 .update-content { min-width: 0; color: var(--c-mute); font-size: 15px; line-height: 1.6 }
-.update-content h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.4; font-weight: 600; color: var(--c-title) }
+.update-content > h2 { margin: 0 0 6px; font-size: 18px; line-height: 1.4; font-weight: 600; color: var(--c-title) }
 .update-description { margin: 0 0 8px; color: var(--c-mute); font-size: 14px }
 .update-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 }
 .accordion-item summary, .accordion-item summary * { font-size: 16px }

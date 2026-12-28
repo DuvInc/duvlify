@@ -70,8 +70,10 @@ export function assess({ branch, production, dirty, head, remoteHead, hasOrigin 
   return problems;
 }
 
+/* The timeout is for `fetch`: over a connection that died it waits for ever, and
+   the deploy with it. */
 function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 30_000 }).trim();
 }
 
 function readState(production) {
