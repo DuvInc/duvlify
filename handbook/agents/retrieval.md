@@ -10,6 +10,8 @@ updated: "2026-11-20"
 Search has two backends. One setting, `agents.retrieval` in
 `src/docs.config.ts`, chooses between them. The first backend needs nothing.
 The second needs an account, and it adds semantic matching.
+Cloudflare includes 1,000 AI Search queries a month, then charges $0.75 per
+1,000 ([pricing](https://developers.cloudflare.com/ai-search/platform/limits-pricing/)).
 
 ### `lexical`: the default, and the floor
 

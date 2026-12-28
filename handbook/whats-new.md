@@ -10,7 +10,7 @@ updated: "2026-12-28"
 ## December 28, 2026: Faster clicks in Safari, and search that answers from the first letter
 
 - Safari and Firefox now ask for a page as you reach for its link, as Chrome
-  already did.
+  already did. Put `data-no-prerender` on a link or a block to opt it out.
 - The search box answers as you type instead of waiting for a pause, and the
   first letters of a word already find pages. "client po" used to say "No
   results".

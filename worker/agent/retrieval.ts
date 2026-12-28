@@ -181,7 +181,7 @@ async function aiSearch(env: Env, query: string, limit: number, keep?: Keep): Pr
   const response = await env.AI_SEARCH!.search({
     query,
     ai_search_options: {
-      /* Generation is the only billed step and we never generate. */
+      /* Generation is billed apart from the search itself, and we never generate. */
       query_rewrite: { enabled: false },
       /* Off by decision: it is a cross-encoder pass whose only payoff would be
          a publishable relevance number, and no number is published. Leaving it
@@ -277,6 +277,10 @@ export async function retrieve(
   limit: number,
   keep?: Keep,
 ): Promise<{ passages: Passage[]; backend: 'lexical' | 'ai-search' }> {
+  /* Asked for once: it is half of the fused answer, and the whole of it when AI
+     Search is down. */
+  const local = lexical(env, origin, query, limit, keep);
+
   if (agents.retrieval === 'ai-search' && env.AI_SEARCH) {
     try {
       /*
@@ -302,7 +306,7 @@ export async function retrieve(
          the search index, so it costs no extra request. */
       const [semantic, lexicalPassages] = await Promise.all([
         withDeadline(aiSearch(env, query, limit, keep), AI_SEARCH_DEADLINE_MS),
-        lexical(env, origin, query, limit, keep).catch(() => [] as Passage[]),
+        local.catch(() => [] as Passage[]),
       ]);
       if (!semantic.passages.length) {
         /* A section filter whose section the global top results crowded out:
@@ -332,5 +336,5 @@ export async function retrieve(
       );
     }
   }
-  return { passages: await lexical(env, origin, query, limit, keep), backend: 'lexical' };
+  return { passages: await local, backend: 'lexical' };
 }

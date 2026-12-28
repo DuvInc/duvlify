@@ -43,6 +43,8 @@ export function initPrefetch() {
     const link = linkUnder(event);
     if (link) resting = window.setTimeout(() => prefetch(link), HOVER_MS);
   });
+  /* Also how the pointer leaves the window. */
+  document.addEventListener('pointerout', () => clearTimeout(resting));
   document.addEventListener('pointerdown', event => {
     const link = linkUnder(event);
     if (link && event.button === 0) prefetch(link);
