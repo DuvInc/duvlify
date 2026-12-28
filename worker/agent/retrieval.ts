@@ -1,4 +1,4 @@
-import { withDeadline } from './deadline';
+import { readAsset, withDeadline } from './deadline';
 import { agents, site } from '../../src/docs.config';
 import { passages, type Page } from '../../src/scripts/search-rank';
 import type { Env } from './corpus';
@@ -52,9 +52,10 @@ let indexCache: SearchIndex | null = null;
 async function loadSearchIndex(env: Env, origin: string): Promise<SearchIndex | null> {
   if (indexCache) return indexCache;
   try {
-    const response = await env.ASSETS.fetch(new URL('/search-index.json', origin));
-    if (!response.ok) throw new Error(`search-index.json: ${response.status}`);
-    return (indexCache = (await response.json()) as SearchIndex);
+    return (indexCache = await readAsset(env, origin, '/search-index.json', async response => {
+      if (!response.ok) throw new Error(`search-index.json: ${response.status}`);
+      return (await response.json()) as SearchIndex;
+    }));
   } catch (error) {
     /*
      * Swallowed so a broken index degrades to "no results" rather than a 500 —

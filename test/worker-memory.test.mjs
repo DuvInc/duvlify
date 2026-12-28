@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
-import { withDeadline } from '../worker/agent/deadline.ts';
+import { ASSET_DEADLINE_MS, readAsset, withDeadline } from '../worker/agent/deadline.ts';
 
 /**
  * No read in flight is shared between requests.
@@ -56,4 +56,20 @@ test('a failure that arrives after the deadline is not an unhandled one', async 
   await new Promise(resolve => setTimeout(resolve, 60));
   process.off('unhandledRejection', note);
   assert.deepEqual(unhandled, []);
+});
+
+test('every file the agent tools read has a deadline', () => {
+  const agent = path.join(WORKER, 'agent');
+  const reads = readdirSync(agent)
+    .filter(file => file.endsWith('.ts'))
+    .flatMap(file => [...readFileSync(path.join(agent, file), 'utf8').matchAll(/ASSETS\.fetch\(/g)].map(() => file));
+  assert.deepEqual(reads, ['deadline.ts'], 'read a file of the build through readAsset');
+});
+
+test('a file whose body never comes is given up on', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const env = { ASSETS: { fetch: async () => ({ text: () => new Promise(() => {}) }) } };
+  const read = readAsset(env, 'https://docs.example', '/page.md', response => response.text());
+  t.mock.timers.tick(ASSET_DEADLINE_MS);
+  await assert.rejects(read, /no answer after 5000 ms/);
 });

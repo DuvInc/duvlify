@@ -1,4 +1,5 @@
 import type { AgentManifest, ManifestHeading, ManifestPage } from '../../src/lib/agent-manifest';
+import { readAsset } from './deadline';
 
 /**
  * The Worker's read-only view of the build: the manifest, and the Markdown of
@@ -95,9 +96,10 @@ const markdownCache = new Map<string, string | null>();
 /** The build manifest, parsed once per isolate. */
 export async function loadManifest(env: Env, origin: string): Promise<AgentManifest> {
   if (manifestCache) return manifestCache;
-  const response = await env.ASSETS.fetch(new URL('/agent-manifest.json', origin));
-  if (!response.ok) throw new Error(`agent-manifest.json: ${response.status}`);
-  return (manifestCache = (await response.json()) as AgentManifest);
+  return (manifestCache = await readAsset(env, origin, '/agent-manifest.json', async response => {
+    if (!response.ok) throw new Error(`agent-manifest.json: ${response.status}`);
+    return (await response.json()) as AgentManifest;
+  }));
 }
 
 /**
@@ -110,11 +112,13 @@ export async function loadMarkdown(env: Env, origin: string, pageId: string): Pr
 
   let markdown: string | null;
   try {
-    const response = await env.ASSETS.fetch(new URL(`/${pageId}.md`, origin));
-    /* A 404 is a fact about the build and will not change under this
-       deployment, so it is worth caching. */
-    if (!response.ok && response.status !== 404) throw new Error(`${pageId}.md: ${response.status}`);
-    markdown = response.ok ? await response.text() : null;
+    markdown = await readAsset(env, origin, `/${pageId}.md`, async response => {
+      /* A 404 is a fact about the build and will not change under this
+         deployment, so it is worth caching. */
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`${pageId}.md: ${response.status}`);
+      return response.text();
+    });
   } catch (error) {
     /* Anything else is transient, and is not kept: one bad read must not remove
        the page from every future search in this isolate — `consolidate` drops
