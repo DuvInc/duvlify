@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,17 @@ for (const [folder, files] of [
   mkdirSync(join(destination, folder));
   for (const file of files) cpSync(join(root, folder, file), join(destination, folder, file));
 }
+
+// Types are checked here, not in the export: it has no type checker, and one would
+// read the Mermaid files below, which are minified and exhaust its memory.
+const config = join(destination, 'astro.config.ts');
+let source = readFileSync(config, 'utf8');
+for (const line of ["import { typeCheck } from './src/lib/type-check';\n", '    typeCheck(),\n']) {
+  if (!source.includes(line)) throw new Error(`astro.config.ts no longer has this line, update ${import.meta.url}: ${line}`);
+  source = source.replace(line, '');
+}
+writeFileSync(config, source);
+rmSync(join(destination, 'src/lib/type-check.ts'));
 
 // Ship Mermaid's upstream browser modules only. Diagrams still load on demand,
 // and unrelated sites never need to download this package for their builds.
