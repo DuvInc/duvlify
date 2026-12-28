@@ -2,7 +2,7 @@
 title: "How the build works"
 description: "Astro with static output and no framework runtime: the join between content and config, what publication means, and every file the build emits."
 canonical: "https://duvlify.dev/reference/architecture"
-updated: "2026-08-18"
+updated: "2026-12-28"
 ---
 
 # How the build works
@@ -26,7 +26,7 @@ src/
   scripts/       the interface's client-side code
   styles/        tokens, reset, shell, components
 worker/          the edge Worker: headers, negotiation, agent surfaces
-scripts/         build-time tooling (index-sync, snapshot-manual)
+scripts/         build-time tooling (index-sync, snapshot-manual) and upgrade
 test/            assertions against a real build and a real Worker
 ```
 

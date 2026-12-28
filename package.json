@@ -16,6 +16,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "upgrade": "node scripts/upgrade.mjs",
     "atelier:prepare": "node scripts/prepare-atelier.mjs",
     "deploy": "npm run check:deployable && npm run build && npm run check:origin && npm run index:sync && wrangler deploy",
     "deploy:fast": "npm run check:deployable && npm run build && npm run check:origin && wrangler deploy",

@@ -7,6 +7,15 @@ updated: "2026-12-28"
 
 # What's New
 
+## December 28, 2026: One command to update your site
+
+- `npm run upgrade` brings the engine of your site up to date, on a branch of its
+  own. Your pages and settings are not touched, and your changes to the engine
+  are kept.
+  See [Keeping your site up to date](/reference/configuration#keeping-your-site-up-to-date).
+- `src/styles/custom.css` is the place for your own styles. An upgrade never
+  writes in it.
+
 ## December 28, 2026: Faster taps in Safari, and search that answers from the first letter
 
 - On an iPhone, a page starts loading as the finger lands on its link.
