@@ -123,6 +123,8 @@ before(async () => {
   server = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--local', '--log-level', 'error'], {
     cwd: ROOT,
     stdio: 'ignore',
+    /* Its own process group, so that `after` can stop all of it. */
+    detached: true,
   });
 
   manifest = JSON.parse(readFileSync(path.join(ROOT, 'dist', 'agent-manifest.json'), 'utf8'));
@@ -170,7 +172,16 @@ before(async () => {
   }
 });
 
-after(() => server?.kill());
+/* The whole group: `npx` starts wrangler, which starts workerd, and stopping the
+   first alone left the other two running after every run. */
+after(() => {
+  if (!server?.pid) return;
+  try {
+    process.kill(-server.pid, 'SIGTERM');
+  } catch {
+    server.kill();
+  }
+});
 
 describe('MCP protocol', () => {
   test('initialize negotiates a protocol version', async () => {

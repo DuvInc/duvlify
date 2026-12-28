@@ -2,10 +2,23 @@
 title: "What's New"
 description: "What changed in Duvlify, newest first. Each entry links to the pull request on GitHub."
 canonical: "https://duvlify.dev/whats-new"
-updated: "2026-12-22"
+updated: "2026-12-28"
 ---
 
 # What's New
+
+## December 28, 2026: Faster clicks in Safari, and search that answers from the first letter
+
+- Safari and Firefox now ask for a page as you reach for its link, as Chrome
+  already did. Put `data-no-prerender` on a link or a block to opt it out.
+- The search box answers as you type instead of waiting for a pause, and the
+  first letters of a word already find pages. "client po" used to say "No
+  results".
+- A page asks for all its scripts at once.
+- When AI Search takes more than 3 seconds, the `search` tool answers with the
+  lexical ranking.
+  See [Retrieval](/agents/retrieval).
+- `/favicon.ico` leads to your icon.
 
 ## December 22, 2026: Figures share one scale of text
 

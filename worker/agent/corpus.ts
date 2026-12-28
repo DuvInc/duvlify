@@ -1,4 +1,5 @@
 import type { AgentManifest, ManifestHeading, ManifestPage } from '../../src/lib/agent-manifest';
+import { readAsset } from './deadline';
 
 /**
  * The Worker's read-only view of the build: the manifest, and the Markdown of
@@ -10,6 +11,11 @@ import type { AgentManifest, ManifestHeading, ManifestPage } from '../../src/lib
  * new Worker and therefore a new isolate. The alternative, re-fetching the
  * manifest on every search, would put a few hundred kilobytes of parsing in
  * front of every query for no gain.
+ *
+ * What is kept is the value, once read, never the read in flight. A promise
+ * belongs to the request that started it: if that visitor leaves before it
+ * settles, it never does, and every later request of the isolate awaiting it
+ * fails. Two requests on a cold isolate each read the asset, which costs nothing.
  *
  * Nothing here is a Durable Object or KV: the data is already at the edge, next
  * to the code, and reading it costs a subrequest that the runtime serves from
@@ -75,7 +81,7 @@ export interface AiSearchResponse {
   result?: { chunks?: AiSearchChunk[] };
 }
 
-let manifestCache: Promise<AgentManifest> | null = null;
+let manifestCache: AgentManifest | null = null;
 
 /**
  * Bounded because an isolate is long-lived and a large corpus is not: without a
@@ -85,59 +91,53 @@ let manifestCache: Promise<AgentManifest> | null = null;
  * a ceiling rather than a hit rate.
  */
 const MARKDOWN_CACHE_LIMIT = 64;
-const markdownCache = new Map<string, Promise<string | null>>();
+const markdownCache = new Map<string, string | null>();
 
 /** The build manifest, parsed once per isolate. */
-export function loadManifest(env: Env, origin: string): Promise<AgentManifest> {
-  manifestCache ??= env.ASSETS.fetch(new URL('/agent-manifest.json', origin))
-    .then(response => {
-      if (!response.ok) throw new Error(`agent-manifest.json: ${response.status}`);
-      return response.json() as Promise<AgentManifest>;
-    })
-    .catch(error => {
-      /* A failed fetch must not poison the isolate for every later request. */
-      manifestCache = null;
-      throw error;
-    });
-  return manifestCache;
+export async function loadManifest(env: Env, origin: string): Promise<AgentManifest> {
+  if (manifestCache) return manifestCache;
+  return (manifestCache = await readAsset(env, origin, '/agent-manifest.json', async response => {
+    if (!response.ok) throw new Error(`agent-manifest.json: ${response.status}`);
+    return (await response.json()) as AgentManifest;
+  }));
 }
 
 /**
  * A page's served Markdown — the same bytes as `<page>.md`, which is what the
  * manifest counted lines against.
  */
-export function loadMarkdown(env: Env, origin: string, pageId: string): Promise<string | null> {
+export async function loadMarkdown(env: Env, origin: string, pageId: string): Promise<string | null> {
   const cached = markdownCache.get(pageId);
-  if (cached) return cached;
+  if (cached !== undefined) return cached;
 
-  const pending = env.ASSETS.fetch(new URL(`/${pageId}.md`, origin))
-    .then(response => {
-      if (response.ok) return response.text();
+  let markdown: string | null;
+  try {
+    markdown = await readAsset(env, origin, `/${pageId}.md`, async response => {
       /* A 404 is a fact about the build and will not change under this
          deployment, so it is worth caching. */
       if (response.status === 404) return null;
-      throw new Error(`${pageId}.md: ${response.status}`);
-    })
-    .catch(error => {
-      /* Anything else is transient. Evicting before rethrowing keeps one bad
-         read from removing the page from every future search in this isolate —
-         `consolidate` drops passages whose Markdown it cannot load, silently. */
-      markdownCache.delete(pageId);
-      console.log(
-        JSON.stringify({
-          event: 'markdown-unavailable',
-          pageId,
-          error: error instanceof Error ? error.message : String(error),
-        }),
-      );
-      return null;
+      if (!response.ok) throw new Error(`${pageId}.md: ${response.status}`);
+      return response.text();
     });
+  } catch (error) {
+    /* Anything else is transient, and is not kept: one bad read must not remove
+       the page from every future search in this isolate — `consolidate` drops
+       passages whose Markdown it cannot load, silently. */
+    console.log(
+      JSON.stringify({
+        event: 'markdown-unavailable',
+        pageId,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+    );
+    return null;
+  }
 
   if (markdownCache.size >= MARKDOWN_CACHE_LIMIT) {
     markdownCache.delete(markdownCache.keys().next().value!);
   }
-  markdownCache.set(pageId, pending);
-  return pending;
+  markdownCache.set(pageId, markdown);
+  return markdown;
 }
 
 export const pageById = (manifest: AgentManifest) =>

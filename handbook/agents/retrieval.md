@@ -10,6 +10,8 @@ updated: "2026-11-20"
 Search has two backends. One setting, `agents.retrieval` in
 `src/docs.config.ts`, chooses between them. The first backend needs nothing.
 The second needs an account, and it adds semantic matching.
+Cloudflare includes 1,000 AI Search queries a month, then charges $0.75 per
+1,000 ([pricing](https://developers.cloudflare.com/ai-search/platform/limits-pricing/)).
 
 ### `lexical`: the default, and the floor
 
@@ -142,6 +144,7 @@ paraphrased questions. To set it up:
 If the binding is missing at runtime, the Worker falls back to `lexical`
 instead of failing. A half-finished setup should return slightly worse
 answers, not a 500 error.
+It does the same when AI Search has not answered within 3 seconds.
 
 ### The index is reconciled, not just filled
 

@@ -100,11 +100,19 @@ async function consolidate(
   const order: string[] = [];
   const grouped = new Map<string, ResultChunk[]>();
 
+  /* Every page at once. Read one after the other, five pages missing from this
+     city's cache cost five waits: up to 1.2 s in the logs of a site this
+     framework runs. */
+  const wanted = [...new Set(passages.map(passage => passage.pageId))].filter(id => pages.has(id));
+  const texts = new Map(
+    await Promise.all(wanted.map(async id => [id, await loadMarkdown(context.env, context.origin, id)] as const)),
+  );
+
   for (const passage of passages) {
     const page = pages.get(passage.pageId);
     if (!page) continue;
 
-    const markdown = await loadMarkdown(context.env, context.origin, page.id);
+    const markdown = texts.get(page.id);
     if (!markdown) continue;
 
     let range: { start: number; end: number } | null = null;
@@ -228,29 +236,36 @@ const searchTool: ToolDefinition = {
      * the assets binding. Either could dominate, and the answer decides whether
      * tuning belongs in the index configuration or in this file.
      */
-    const t0 = Date.now();
-    const manifest = await loadManifest(context.env, context.origin);
-    const t1 = Date.now();
-    const pages = pageById(manifest);
+    const timed = async <T>(work: Promise<T>): Promise<[T, number]> => {
+      const start = Date.now();
+      return [await work, Date.now() - start];
+    };
     const inSection = sectionFilter(input);
-    const keep = inSection
-      ? (pageId: string) => {
-          const page = pages.get(pageId);
-          return page !== undefined && inSection(page);
-        }
-      : undefined;
-    const { passages, backend } = await retrieve(context.env, context.origin, query, limit, keep);
-    const t2 = Date.now();
-    const results = await consolidate(passages, pages, context);
-    const t3 = Date.now();
+    const manifestRead = timed(loadManifest(context.env, context.origin));
+    /* A section filter reads the manifest to know which pages it keeps, so that
+       search waits for it. The others start with it. */
+    const keepIn = async (filter: (page: ManifestPage) => boolean) => {
+      const pages = pageById((await manifestRead)[0]);
+      return (pageId: string) => {
+        const page = pages.get(pageId);
+        return page !== undefined && filter(page);
+      };
+    };
+    const search = async (keep?: (pageId: string) => boolean) =>
+      timed(retrieve(context.env, context.origin, query, limit, keep));
+    const [[manifest, manifestMs], [{ passages, backend }, retrievalMs]] = await Promise.all([
+      manifestRead,
+      inSection ? keepIn(inSection).then(search) : search(),
+    ]);
+    const [results, consolidateMs] = await timed(consolidate(passages, pageById(manifest), context));
 
     console.log(
       JSON.stringify({
         event: 'search-timing',
         backend,
-        manifestMs: t1 - t0,
-        retrievalMs: t2 - t1,
-        consolidateMs: t3 - t2,
+        manifestMs,
+        retrievalMs,
+        consolidateMs,
         passages: passages.length,
         pages: results.length,
       }),

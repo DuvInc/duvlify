@@ -1,6 +1,8 @@
 import { createMcpHandler } from 'agents/mcp/server';
 import { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
+/* A namespace import, so the bundler keeps the three builders used here. The named
+   `z` is an object holding all of zod, its 60 or so languages included. */
+import * as z from 'zod';
 import { site } from '../../src/docs.config';
 import type { Env, RateLimiter } from './corpus';
 import { toolByName, ToolError, toolset, type ToolContext, type ToolDefinition } from './tools';

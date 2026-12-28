@@ -53,6 +53,11 @@ if ($('[data-table]')) void import('./data-table').then(module => module.initDat
 if ($('[data-chart="line"]')) void import('./chart').then(module => module.initCharts());
 if ($('[data-tour], [data-prompt-notes], [data-quiz], [data-decide]')) void import('./figures').then(module => module.initFigures());
 
+/* A browser that prerenders does it on its own (SpeculationRules.astro), and downloads
+   nothing here. Asked of the document, not of `supports('speculationrules')`: Safari
+   answers yes to that one and ignores the `prerender` rule. */
+if (!('prerendering' in document)) void import('./prefetch').then(module => module.initPrefetch());
+
 document.addEventListener('click', event => {
   const target = event.target as HTMLElement;
   if (!target.closest('[data-page-actions]')) pageMenu.close();

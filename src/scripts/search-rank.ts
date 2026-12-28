@@ -238,6 +238,15 @@ interface Term {
   root?: string;
   /** 1 for a word that appears once, down to 0.3 for one on every page. */
   idf: number;
+  /** The first letter or two of a word still being typed: see `analyze`. */
+  opening?: boolean;
+}
+
+/** Where a word starting with `letters` begins, or -1. */
+function wordStart(text: string, letters: string): number {
+  let at = text.indexOf(letters);
+  while (at > 0 && isWordChar(text[at - 1])) at = text.indexOf(letters, at + 1);
+  return at;
 }
 
 /**
@@ -248,10 +257,11 @@ interface Term {
  * concept their text does not have and the boundary rule would find nothing in
  * a Japanese page.
  */
-function qualityOf(text: string, term: { word: string; root?: string }): number {
+function qualityOf(text: string, term: { word: string; root?: string; opening?: boolean }): number {
   if (!text) return 0;
   const found = occurrences(text, term.word);
   if (found.exact) return 1;
+  if (term.opening) return found.prefix ? 0.4 : 0;
   if (term.word.length >= 3 && found.prefix) return 0.7;
   if (term.root) {
     const root = occurrences(text, term.root);
@@ -265,9 +275,9 @@ function qualityOf(text: string, term: { word: string; root?: string }): number 
  * The best of the field's forms, each tried only when the one before it did not
  * already answer in full. The joined form is what lets "setup" find "Set-up".
  */
-function fieldQuality(field: Field, term: { word: string; root?: string }): number {
+function fieldQuality(field: Field, term: { word: string; root?: string; opening?: boolean }): number {
   let best = qualityOf(field.folded, term);
-  if (best === 1) return 1;
+  if (best === 1 || (term.opening && best)) return best;
   if (field.plain !== field.folded) best = Math.max(best, qualityOf(field.plain, term));
   if (best === 1) return 1;
   if (field.joined !== field.plain) best = Math.max(best, qualityOf(field.joined, term));
@@ -474,7 +484,17 @@ interface Analysis {
   corrected?: string;
 }
 
-function analyze(index: Index, rawQuery: string): Analysis {
+/**
+ * `typing` is a reader at the search box, whose last word may be one or two
+ * letters into a longer one. A whole word needs three letters before it may
+ * match as a beginning, or "po" would drag in "point" and "portal" for a query
+ * about something else. Applied to a word still being typed, that rule said "No
+ * results" on the way to every answer ("client po", then 20 pages at "client
+ * por"). So the last word counts as a beginning too, unless it is two letters this
+ * site uses as a word: "ai" stays "ai". One letter is hardly ever a word, and the
+ * "d" of "you'd" must not stand in for every page about domains.
+ */
+function analyze(index: Index, rawQuery: string, typing = false): Analysis {
   const raw = rawQuery.trim().toLowerCase().replace(/\s+/g, ' ');
   if (!raw) return { terms: [], phrases: [] };
 
@@ -496,7 +516,16 @@ function analyze(index: Index, rawQuery: string): Analysis {
     return near;
   });
 
+  const last = typed[typed.length - 1];
+  const opening =
+    typing &&
+    last.length < 3 &&
+    kept.includes(last) &&
+    (last.length === 1 || !ready.pages.some(page => fieldQuality(page.whole, { word: last }) > 0));
+
   const terms: Term[] = [...new Set(words)].map(word => {
+    /* The least a word can weigh: nothing is known of it yet. */
+    if (opening && word === last) return { word, idf: 0.3, opening };
     const root = stem(word);
     const df = ready.pages.filter(
       page => page.whole.plain.includes(word) || (root !== word && page.whole.plain.includes(root)),
@@ -639,7 +668,9 @@ function hitOf(scored: ScoredPage, terms: Term[], corrected?: string): Hit {
       /* Positions come from the folded copy, which is one character longer at
          every camelCase hump; the snippet is cut out of the original, so look the
          word up again there and only fall back to the folded position. */
-      const exact = section.t.toLowerCase().indexOf(term.word);
+      const plain = section.t.toLowerCase();
+      if (term.opening) return wordStart(plain, term.word);
+      const exact = plain.indexOf(term.word);
       return exact >= 0 ? exact : body.plain.indexOf(term.word);
     })
     .filter(index => index >= 0 && index < section.t.length)
@@ -664,7 +695,7 @@ function hitOf(scored: ScoredPage, terms: Term[], corrected?: string): Hit {
  * answer than a full one and must never outrank it.
  */
 export function rank(index: Index, rawQuery: string, limit = 20): Hit[] {
-  const { terms, phrases, corrected } = analyze(index, rawQuery);
+  const { terms, phrases, corrected } = analyze(index, rawQuery, true);
   if (!terms.length) return [];
 
   const ready = prepare(index);
