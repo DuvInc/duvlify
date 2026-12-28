@@ -38,7 +38,6 @@
    */
   --surface-2: color-mix(in oklab, var(--bg) 96%, var(--text));
   --surface-active: color-mix(in oklab, var(--bg) 93%, var(--text));
-  --shadow: 0 18px 55px rgba(0, 0, 0, .08);
   --sidebar: 262px;
   --toc: 228px;
   /* Reading column: the widest the article ever gets, whatever the viewport. */
@@ -92,7 +91,6 @@
      two indistinguishable at a glance. Pulled most of the way to `--text`
      rather than all the way, so it still reads as secondary to the page title
      above it and the active link below it. */
-  --nav-heading: color-mix(in srgb, var(--text) 55%, var(--muted) 45%);
   --line: #f1f1f2;
 
   /* Prose colour ramp: headings a touch blacker than body copy, both
@@ -131,10 +129,9 @@
    * the same value against #0a0a0a reads as a hole. The dark set is the same
    * six hues lifted to where they carry on a dark surface.
    *
-   * Badge.astro mixes these — 14% for the fill, 78% toward --c-title for the
+   * Badge.astro mixes these — 14% for the fill, 62% toward --c-title for the
    * text — so a hue only has to be correct, not pre-tinted.
    */
-  --badge-gray: var(--c-mute);
   --badge-blue: #2563eb;
   --badge-green: #16a34a;
   --badge-yellow: #ca8a04;
@@ -228,12 +225,10 @@
   /* Same derivation, a larger step — see the note in :root. */
   --surface-2: color-mix(in oklab, var(--bg) 91%, var(--text));
   --surface-active: color-mix(in oklab, var(--bg) 86%, var(--text));
-  --shadow: 0 18px 55px rgba(0, 0, 0, .35);
   color-scheme: dark;
 
   --text: #f5f5f5;
   --muted: #a3a3a3;
-  --nav-heading: color-mix(in srgb, var(--text) 55%, var(--muted) 45%);
   --line: #262629;
 
   --prose-heading: var(--text);
@@ -244,7 +239,6 @@
   --c-border-strong: rgb(255 255 255 / 0.22);
 
   /* The same six hues, lifted — see the note in :root. */
-  --badge-gray: var(--c-mute);
   --badge-blue: #60a5fa;
   --badge-green: #4ade80;
   --badge-yellow: #facc15;

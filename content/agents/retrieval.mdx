@@ -11,7 +11,7 @@ The second needs an account, and it adds semantic matching.
 Cloudflare includes 1,000 AI Search queries a month, then charges $0.75 per
 1,000 ([pricing](https://developers.cloudflare.com/ai-search/platform/limits-pricing/)).
 
-### `lexical`: the default, and the floor
+## `lexical`: the default, and the floor
 
 This backend scores the build's own search index inside the Worker. It needs
 no account setup, no provisioning, and no external call, so it works on the
@@ -34,7 +34,7 @@ them are returned in a lower tier rather than nothing.
 This backend works well for a few hundred pages, which covers most
 documentation sites.
 
-### Two quality filters
+## Two quality filters
 
 Whichever backend runs, `worker/agent/retrieval.ts` filters the results
 before grouping them into pages. Two constants control the filter. Both were
@@ -55,7 +55,7 @@ A passage both passes found clears a lower pair of bars instead
 agree are stronger evidence than one. On a 330-page site, "429 error" and
 "weekday formula" put the right page first with scores both single bars refused.
 
-### Both rankings, fused
+## Both rankings, fused
 
 With AI Search on, the Worker also runs the lexical ranking, a local pass over
 the search index that costs no extra request, and fuses the two page orders by
@@ -79,7 +79,7 @@ purpose. It is *not* the tuning knob. Under reciprocal rank fusion its scale
 is meaningless, and the instance default of 0.4 would filter out every
 result. The real tuning lives in the two constants above.
 
-### `ai-search`: semantic, opt-in
+## `ai-search`: semantic, opt-in
 
 Cloudflare AI Search combines vector and keyword retrieval over the corpus.
 The build pushes the corpus to it. This backend performs better on
@@ -142,7 +142,7 @@ instead of failing. A half-finished setup should return slightly worse
 answers, not a 500 error.
 It does the same when AI Search has not answered within 3 seconds.
 
-### The index is reconciled, not just filled
+## The index is reconciled, not just filled
 
 Uploading is an upsert, so on its own the sync script only ever grows the
 index. A page that is unpublished, renamed, or marked `noindex` keeps its old
@@ -167,7 +167,7 @@ Two guards protect against failure:
 `npm run index:dry` prints the deletions as `would delete …` alongside the
 uploads. This is a cheap way to check a large content change before it runs.
 
-### When a page fails to upload
+## When a page fails to upload
 
 The uploader tries each page up to seven times with capped exponential backoff.
 A failed upload leaves the previous version of that page in the index.
@@ -176,7 +176,7 @@ The script compares the content digest stored in `metadata.version`. Date-only
 changes do not change the digest. A matching item is skipped if it is complete,
 queued, or running without error.
 
-### Settings that are not obvious from the dashboard
+## Settings that are not obvious from the dashboard
 
 The instance wizard offers several fields with a "smart default". Some of
 these defaults are wrong for this use case. Others only matter for a feature
@@ -267,7 +267,7 @@ translation in AI Search.
   plenty of those. So it is not used either.
 </Callout>
 
-### Heading paths are plain text
+## Heading paths are plain text
 
 The outline is built from raw Markdown. Because of this, a decorated heading
 such as `### **2. Update the DNS**`, common in migrated content, used to

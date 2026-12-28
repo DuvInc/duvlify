@@ -27,6 +27,7 @@ import { initMobileNav, initSidebarScrollbar, rememberSidebar, revealActiveNavLi
 import { initSearch } from './search';
 import { initTabs } from './tabs';
 import { initTheme } from './theme';
+import { initTableScrollers } from './table-scrollers';
 import { initToc } from './toc';
 import { initRichComponents } from './rich-components';
 
@@ -92,6 +93,7 @@ setTimeout(() => {
   revealActiveNavLink();
   rememberSidebar();
   initToc();
+  initTableScrollers();
   /* Only registers an observer; the library itself is fetched when a diagram
      nears the viewport. */
   initMermaid();

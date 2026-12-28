@@ -33,7 +33,7 @@ const style = [
    shown again to everyone who dismissed the previous one. */
 const key = `banner:${content}`;
 ---
-<aside class:list={['global-banner', tone]} style={style} data-global-banner data-banner-key={key}>
+<aside aria-label="Announcement" class:list={['global-banner', tone]} style={style} data-global-banner data-banner-key={key}>
   <span>{content}</span>
   {dismissible && (
     <button type="button" data-banner-dismiss aria-label="Dismiss announcement">

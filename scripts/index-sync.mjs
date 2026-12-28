@@ -60,6 +60,8 @@ const DIST = path.join(ROOT, 'dist');
    four seconds gave up inside a twelve-second `503` stretch and failed a
    deploy. Only a failing page pays this; a healthy run never waits. */
 const ATTEMPTS = 7;
+/** A call that never answers is given up on, so a deploy cannot hang on it. */
+const CALL_TIMEOUT_MS = 60_000;
 
 /**
  * Reads retrieval and locale settings straight out of src/docs.config.ts.
@@ -232,6 +234,7 @@ async function main() {
       try {
         response = await fetch(`${base}?page=${page}&per_page=50`, {
           headers: { Authorization: `Bearer ${TOKEN}` },
+          signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
         });
       } catch (error) {
         console.error(`index-sync: could not list items (${error.cause?.code ?? error.message}).`);
@@ -265,6 +268,7 @@ async function main() {
           method: 'POST',
           headers: { Authorization: `Bearer ${TOKEN}` },
           body: form,
+          signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
         });
 
         if (response.ok) {
@@ -375,7 +379,8 @@ async function main() {
     const response = await fetch(`${base}/${item.id}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${TOKEN}` },
-    });
+      signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+    }).catch(error => ({ ok: false, status: error.message }));
     console.log(response.ok ? `  ⌫ ${item.key}` : `  ✗ delete ${item.key}: ${response.status}`);
   });
 }

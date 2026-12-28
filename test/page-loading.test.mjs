@@ -53,3 +53,10 @@ test('a link kept out of the browser prerender is kept out of ours too', () => {
     assert.match(read(file), /import \{[^}]*\bNOT_AHEAD\b[^}]*\} from '\.\.\/lib\/page-links'/, `${file} keeps a list of its own`);
   }
 });
+
+test('one thing loads a page ahead: Astro does not do it beside us', t => {
+  if (!existsSync(DIST)) return t.skip('nothing built');
+  const scripts = path.join(DIST, '_astro');
+  const theirs = readdirSync(scripts).filter(name => name.endsWith('.js') && readFileSync(path.join(scripts, name), 'utf8').includes('astroPrefetch'));
+  assert.deepEqual(theirs, []);
+});

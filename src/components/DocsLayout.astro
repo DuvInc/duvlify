@@ -169,15 +169,15 @@ const currentPath = seo.canonical ? new URL(seo.canonical).pathname : site.home;
       </div>
     </nav>}
 
-    <div class="mobile-pagebar">
+    <nav class="mobile-pagebar" aria-label="Current page">
       <button data-menu-toggle aria-label="Open navigation"><Icon name="menu" size={20} /></button>
       <span>{breadcrumb}</span>
       <Icon name="chevronRight" size={15} />
       <strong>{activePage?.label || title}</strong>
-    </div>
+    </nav>
 
     <div class:list={['docs-grid', (api || customRail) && 'api-reference-grid', !showSidebar && 'no-sidebar']}>
-      <aside class="sidebar" data-sidebar>
+      <aside class="sidebar" aria-label="Documentation pages" data-sidebar>
         {/* The restore key (SidebarRestore.astro) names the tree being shown. The
            unified sidebar is one tree for every tab: keyed by tab, its scroll and
            open folders were dropped on every move to a page of another tab. */}

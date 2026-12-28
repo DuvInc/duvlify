@@ -113,7 +113,7 @@ const config = defineConfig({
      * variable to use; the code surface itself stays ours.
      */
     shikiConfig: {
-      themes: { light: 'github-light', dark: 'github-dark' },
+      themes: { light: 'github-light-default', dark: 'github-dark-default' },
       defaultColor: false,
       transformers: [shikiCodeMeta],
     },
@@ -156,7 +156,10 @@ const config = defineConfig({
    * runtime styles and the last large JavaScript payload at once.
    */
 
-  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+  /* Off: Chromium prerenders (SpeculationRules.astro) and scripts/prefetch.ts
+     covers the others. Astro's own ran beside them, so every hovered link asked
+     the Worker for its page twice, and it knew nothing of `data-no-prerender`. */
+  prefetch: false,
   integrations: [
     mdx(),
     warnOnPlaceholderOrigin(),
