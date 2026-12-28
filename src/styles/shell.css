@@ -1968,8 +1968,7 @@ body[data-navigation-mode='unified-sidebar'] {
     z-index: 60;
     background: var(--bg);
     transform: translateX(-105%);
-    transition: transform .22s ease;
-    box-shadow: 0 28px 80px rgba(0,0,0,.18);
+    transition: transform .22s ease, box-shadow .22s ease;
     border-right: 1px solid var(--line);
   }
   .sidebar .sidebar-viewport {
@@ -1977,6 +1976,8 @@ body[data-navigation-mode='unified-sidebar'] {
   }
   .sidebar.open {
     transform: none;
+    /* Only when open: closed, it is just off the screen and its shadow fell on the page. */
+    box-shadow: 0 28px 80px rgba(0,0,0,.18);
   }
   .mobile-drawer-head {
     display: flex;

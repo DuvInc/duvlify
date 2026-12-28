@@ -1192,6 +1192,13 @@ describe('scrolling', () => {
   });
 });
 
+test('the closed menu of a phone casts no shadow on the page', () => {
+  const shell = readFileSync(path.join(SRC, 'styles', 'shell.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const closed = [...shell.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => selector.trim() === '.sidebar').map(([, , body]) => body);
+  assert.ok(closed.some(body => body.includes('translateX(-105%)')), 'the menu waits off the screen');
+  assert.ok(!closed.some(body => /box-shadow:/.test(body)), 'put the shadow on .sidebar.open');
+});
+
 describe('moving between pages', () => {
   test('the sidebar is restored before the article is parsed, so it never paints at the top', t => {
     const page = path.join(distDir, 'getting-started', 'index.html');
