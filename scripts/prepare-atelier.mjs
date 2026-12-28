@@ -44,6 +44,12 @@ cpSync(join(mermaid, 'dist', browserChunks), join(vendor, browserChunks), {
 
 const { name, type, private: isPrivate, dependencies } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 delete dependencies.mermaid;
+// Atelier201 builds on the versions it has, which come after ours: an exact version it
+// does not have yet is refused. Any version of the same major will do (same minor for a 0.x).
+for (const [name, version] of Object.entries(dependencies)) {
+  const [major, minor] = version.replace(/^[^0-9]*/, '').split('.');
+  dependencies[name] = major === '0' ? `^0.${minor}.0` : `^${major}.0.0`;
+}
 writeFileSync(join(destination, 'package.json'), JSON.stringify({
   name,
   private: isPrivate,

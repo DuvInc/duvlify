@@ -17,6 +17,8 @@ test('the export for Atelier201 builds, with the packages it names', t => {
 
   /* The build below borrows our node_modules, so a package the export forgets to name is looked for here. */
   const { dependencies } = JSON.parse(readFileSync(path.join(site, 'package.json'), 'utf8'));
+  /* An exact version is refused by a host that is a patch behind us. */
+  assert.deepEqual(Object.entries(dependencies).filter(([, version]) => !/^\^(\d+\.0|0\.\d+)\.0$/.test(version)), []);
   const code = ['src', 'scripts', 'worker']
     .flatMap(dir => readdirSync(path.join(site, dir), { recursive: true }).map(file => path.join(dir, file)))
     .filter(file => /\.(ts|mjs|astro)$/.test(file) && !file.includes('vendor'));
