@@ -418,8 +418,8 @@ describe('source guards', () => {
        target is a directory holding index.html, while /sitemap.xml and friends
        are files. Accept either, and let a bare extension answer for itself. */
     const built = target => {
-      const withoutBase =
-        basePath && target.startsWith(`${basePath}/`) ? target.slice(basePath.length) : target;
+      const inBase = basePath && (target === basePath || target.startsWith(`${basePath}/`));
+      const withoutBase = inBase ? target.slice(basePath.length) : target;
       const relative = withoutBase.replace(/^\//, '');
       if (!relative) return true;
       return (

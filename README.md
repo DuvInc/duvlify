@@ -177,6 +177,7 @@ covers updates and the full list.
 | `npm run index:sync` | upload the built Markdown to Cloudflare AI Search (`deploy` runs this) |
 | `npm run index:dry` | show what the semantic indexer would upload |
 | `npm run check:origin` | fail if the build still names the placeholder origin (both deploys run this) |
+| `npm run upgrade` | bring the engine up to date in a site built on it, on a branch of its own (`-- --dry-run` to preview) |
 | `npm run images:optimize` | resize oversized screenshots down to what the layout can use |
 | `npm run images:check` | fail if any screenshot is oversized |
 | `npm run manual:check` | confirm `handbook/` matches `content/`; skips once `content/` is yours (CI runs this) |
@@ -193,7 +194,7 @@ Both work. The difference is what you want from upstream afterwards.
 ```bash
 git clone https://github.com/DuvInc/duvlify.git my-docs
 cd my-docs
-git remote rename origin upstream      # keeps `git pull upstream main` available
+git remote rename origin upstream
 git remote add origin <your-repo-url>
 ```
 
@@ -203,7 +204,9 @@ opening a pull request from it defaults to targeting this repository rather than
 yours. Worth knowing before your team files its first one.
 
 Either way you inherit this repository's full history. `git checkout --orphan` and
-a first commit will drop it if you would rather not.
+a first commit will drop it if you would rather not. Updates do not need it:
+`npm run upgrade` brings the engine up to date on a branch of its own, and leaves
+your pages and settings alone.
 
 ### Then
 
