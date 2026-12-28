@@ -148,13 +148,14 @@ export function initSearch(indexUrl: string) {
   };
 
   /**
-   * Ranks twice before the reader types. The first ranking also prepares the
-   * index, several times the cost of the next ones, and would otherwise sit under
-   * the first letter. The second tells whether this device can follow the typing.
+   * Ranks twice before the reader types. The first one, a word no site has, also
+   * prepares the index and the list of words typos are corrected from: several
+   * times the cost of a ranking, which would otherwise land under a letter. The
+   * second tells whether this device can follow the typing.
    */
   const warmUp = () => {
     if (!index || !ranking) return;
-    ranking.rank(index, 'a', 1);
+    ranking.rank(index, 'zzzzzzzz', 1);
     const started = performance.now();
     ranking.rank(index, 'a', 1);
     rankingCost = performance.now() - started;

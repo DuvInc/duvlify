@@ -206,7 +206,7 @@ test('the first letters of the last word already answer', () => {
   const docs = {
     quick: [],
     pages: [
-      page('/portal', 'Client portal', 'Guides', 'Give each client a portal.', [{ t: 'Open the portal.' }]),
+      page('/portal', 'Client portal', 'Guides', 'Give each client a portal.', [{ t: 'Open the portal (s).' }]),
       page('/support', 'Client support', 'Guides', 'Answer a client.', [{ t: 'Support your clients.' }]),
       page('/ai', 'Ask AI', 'Guides', 'An assistant.', [{ t: 'It uses AI.' }]),
       page('/air', 'Air travel', 'Guides', 'Fly.', [{ t: 'Aim for the airport.' }]),
@@ -216,6 +216,7 @@ test('the first letters of the last word already answer', () => {
   assert.deepEqual(found('client po'), ['/portal'], 'a word is matched from its start, never from its middle');
   assert.deepEqual(found('client p'), ['/portal']);
   assert.equal(found('po')[0], '/portal');
+  assert.equal(found('s')[0], '/support', 'a stray "s" hides the pages that start with one');
   assert.deepEqual(found('ai'), ['/ai'], 'a word this site uses is that word');
   assert.deepEqual(found('zz'), []);
 });

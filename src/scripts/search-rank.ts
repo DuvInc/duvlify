@@ -259,9 +259,9 @@ function wordStart(text: string, letters: string): number {
  */
 function qualityOf(text: string, term: { word: string; root?: string; opening?: boolean }): number {
   if (!text) return 0;
-  if (term.opening) return wordStart(text, term.word) >= 0 ? 0.4 : 0;
   const found = occurrences(text, term.word);
   if (found.exact) return 1;
+  if (term.opening) return found.prefix ? 0.4 : 0;
   if (term.word.length >= 3 && found.prefix) return 0.7;
   if (term.root) {
     const root = occurrences(text, term.root);
@@ -490,8 +490,9 @@ interface Analysis {
  * match as a beginning, or "po" would drag in "point" and "portal" for a query
  * about something else. Applied to a word still being typed, that rule said "No
  * results" on the way to every answer ("client po", then 20 pages at "client
- * por"). So the last word counts as a beginning too, unless this site uses it as
- * a word of its own: "ai" stays "ai".
+ * por"). So the last word counts as a beginning too, unless it is two letters this
+ * site uses as a word: "ai" stays "ai". One letter is hardly ever a word, and the
+ * "d" of "you'd" must not stand in for every page about domains.
  */
 function analyze(index: Index, rawQuery: string, typing = false): Analysis {
   const raw = rawQuery.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -517,7 +518,10 @@ function analyze(index: Index, rawQuery: string, typing = false): Analysis {
 
   const last = typed[typed.length - 1];
   const opening =
-    typing && last.length < 3 && kept.includes(last) && !ready.pages.some(page => fieldQuality(page.whole, { word: last }) > 0);
+    typing &&
+    last.length < 3 &&
+    kept.includes(last) &&
+    (last.length === 1 || !ready.pages.some(page => fieldQuality(page.whole, { word: last }) > 0));
 
   const terms: Term[] = [...new Set(words)].map(word => {
     /* The least a word can weigh: nothing is known of it yet. */
