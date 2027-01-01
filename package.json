@@ -53,7 +53,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@modelcontextprotocol/server": "2.6.0",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.5",
     "agents": "0.38.1",
     "typescript": "6.0.3",
     "wrangler": "4.177.0"
